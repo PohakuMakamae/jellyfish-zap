@@ -15,7 +15,8 @@
   var CX = 200, CY = 192;                       // jellyfish centre
   var FUSE_BLOCKS = 32, FUSE_R = 82;
   var JELLY_PX = 6;                             // size of one jellyfish pixel
-  var ORG_PX = 4;                               // size of one organism pixel (16x16 sprites)
+  var ORG_SIZE = 72;                            // organisms are drawn 72x72 in the ring
+  var ORG_PX = ORG_SIZE / (SP.size || 16);      // size of one organism pixel
 
   // Jellyfish colour by seconds left (as a share of the base time)
   var HEAT = [
@@ -163,7 +164,7 @@
                         transform: "translate(" + p.x + " " + p.y + ")" }, svg);
       var inner = el("g", { class: "slot-inner", style: "--bounce-delay:-" + (i * 0.13).toFixed(2) + "s" }, g);
       el("rect", { x: -38, y: -38, width: 76, height: 76, class: "slot-bg" }, inner);
-      drawGrid(inner, SP.organisms[kind], -32, -32, ORG_PX);
+      drawGrid(inner, SP.organisms[kind], -ORG_SIZE / 2, -ORG_SIZE / 2, ORG_PX);
       if (i === 0) {
         var lbl = el("text", { class: "slot-name", y: 54, "text-anchor": "middle" }, g);
         lbl.textContent = (me.name || "You").toUpperCase();
@@ -498,7 +499,7 @@
       pos.textContent = PLACES[i] || (i + 1) + "TH";
       var av = document.createElement("span"); av.className = "rank-av";
       var grid = SP.organisms[r.avatar] || SP.organisms.octopus;
-      av.appendChild(spriteSVG(grid, 3));
+      av.appendChild(spriteSVG(grid, 2));
       av.style.animationDelay = "-" + ((i % 4) * 0.22).toFixed(2) + "s";
       var name = document.createElement("span"); name.className = "rank-name";
       name.textContent = String(r.nickname || "?").toUpperCase();
@@ -575,7 +576,7 @@
     picks.forEach(function (btn) {
       var kind = btn.dataset.avatar;
       btn.innerHTML = "";
-      btn.appendChild(spriteSVG(SP.organisms[kind], 3));
+      btn.appendChild(spriteSVG(SP.organisms[kind], 2));
       btn.setAttribute("aria-label", SP.names[kind] || kind);
       if (kind === me.avatar) btn.classList.add("selected");
       btn.addEventListener("click", function () {
@@ -587,7 +588,7 @@
     });
     $("avatar-name").textContent = (SP.names[me.avatar] || me.avatar).toUpperCase();
     $("title-jelly").appendChild(spriteSVG(SP.jellyBell.map(function (r) {
-      return r.replace(/J/g, "c").replace(/L/g, "w");
+      return r.replace(/J/g, "(").replace(/L/g, "w");
     }), 5));
 
     function start() {

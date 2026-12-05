@@ -1,0 +1,552 @@
+"""24x24 pixel sprites for Jellyfish Zap, drawn from simple shapes.
+
+Each animal is built from ellipses, polygons and thick lines, then every
+filled area gets a dark 1-pixel outline and simple shading (a darker shade
+along the bottom edge, a lighter highlight along the top edge).
+"""
+import json, math, sys
+from PIL import Image, ImageColor
+
+N = 24
+
+PAL = {
+    "k": "#1a1c2c", "w": "#f4f4f4", "W": "#c9d6e3",
+    "g": "#c7d0d8", "G": "#7d8ea3", "Q": "#4a586b",
+    # sponge
+    "y": "#ffcd75", "Y": "#e09a3a", "o": "#9c5a22", "1": "#fff1b8",
+    # worm
+    "p": "#ff9db4", "P": "#cf5d84", "2": "#ffd0dc",
+    # snail
+    "b": "#c98552", "B": "#7a4426", "n": "#f2d7a7", "N": "#c9a676",
+    # octopus
+    "m": "#d9506e", "M": "#8c2a4a", "3": "#f59ab0",
+    # crab
+    "r": "#ef4a3a", "R": "#a3221e", "4": "#ff9a7a",
+    # shrimp
+    "s": "#ff9e4f", "S": "#cc5a24", "5": "#ffd0a0",
+    # butterflyfish
+    "f": "#ffd23f", "F": "#d9a21b", "6": "#fff3a8",
+    # sea star
+    "t": "#f77f3c", "T": "#b24a1c", "7": "#ffb37a",
+    # owl
+    "u": "#a87347", "U": "#6b4226", "8": "#e0c09a",
+    # crocodile
+    "v": "#4fa84a", "V": "#2b6b35", "x": "#b9e07a",
+    # moon jelly
+    "j": "#f7b3dd", "J": "#d887bd", "z": "#a8459a", "9": "#fde3f3",
+    # whale shark
+    "d": "#4278b8", "D": "#244a7a", "0": "#6f9fd6",
+    # clownfish
+    "O": "#ff7a1a", "!": "#c9500a", "@": "#ffb27a",
+    # pufferfish
+    "a": "#e8c170", "A": "#b08a3a", "#": "#fff0c4",
+    # anglerfish
+    "E": "#3d4466", "e": "#262b45", "l": "#fff27a", "L": "#ffd23f", "$": "#6a7399",
+    # sea turtle
+    "h": "#6aa84f", "H": "#3d6e2c", "i": "#9ccf7a", "c": "#d9c27a", "C": "#a89048",
+    # seahorse
+    "Z": "#f2b632", "%": "#c27d12", "&": "#ffe08a",
+    # nudibranch
+    "I": "#8a4fd8", "*": "#5c2fa0", "+": "#c9a0ff", "=": "#ff8a1a",
+    # dolphin
+    "q": "#8ea9c4", "-": "#5f7d9c", "~": "#d6e3ee",
+    # shared accents
+    "X": "#ef3e36",
+}
+
+# base colour -> (shade, highlight)
+SHADES = {
+    "y": ("Y", "1"), "p": ("P", "2"), "b": ("B", None), "n": ("N", None), "m": ("M", "3"),
+    "r": ("R", "4"), "s": ("S", "5"), "f": ("F", "6"), "t": ("T", "7"), "u": ("U", None),
+    "v": ("V", None), "j": ("J", "9"), "d": ("D", "0"), "O": ("!", "@"), "a": ("A", "#"),
+    "E": ("e", "$"), "h": ("H", "i"), "c": ("C", None), "Z": ("%", "&"), "I": ("*", "+"),
+    "q": ("-", "~"), "g": ("G", "w"), "w": ("W", None),
+}
+
+
+class Canvas:
+    def __init__(self):
+        self.p = [["."] * N for _ in range(N)]
+        self.locked = set()          # pixels that shading must not change
+
+    def set(self, x, y, ch, lock=False):
+        x, y = int(round(x)), int(round(y))
+        if 0 <= x < N and 0 <= y < N:
+            self.p[y][x] = ch
+            if lock:
+                self.locked.add((x, y))
+
+    def get(self, x, y):
+        return self.p[y][x] if 0 <= x < N and 0 <= y < N else "."
+
+    def ellipse(self, cx, cy, rx, ry, ch):
+        for y in range(N):
+            for x in range(N):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    self.set(x, y, ch)
+
+    def rect(self, x0, y0, x1, y1, ch):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.set(x, y, ch)
+
+    def poly(self, pts, ch):
+        for y in range(N):
+            for x in range(N):
+                if _inside(x + 0.0, y + 0.0, pts):
+                    self.set(x, y, ch)
+
+    def line(self, x0, y0, x1, y1, ch, w=1, lock=False):
+        steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+        for i in range(steps + 1):
+            t = i / steps
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            if w <= 1:
+                self.set(x, y, ch, lock)
+            else:
+                r = w / 2
+                for yy in range(int(y - r) - 1, int(y + r) + 2):
+                    for xx in range(int(x - r) - 1, int(x + r) + 2):
+                        if (xx - x) ** 2 + (yy - y) ** 2 <= r * r:
+                            self.set(xx, yy, ch, lock)
+
+    def path(self, pts, ch, w=1):
+        for (a, b) in zip(pts, pts[1:]):
+            self.line(a[0], a[1], b[0], b[1], ch, w)
+
+    def blob(self, pts_r, ch):
+        """Circles along a path: [(x, y, r), ...] with interpolation."""
+        for (x0, y0, r0), (x1, y1, r1) in zip(pts_r, pts_r[1:]):
+            steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 3) + 1
+            for i in range(steps + 1):
+                t = i / steps
+                self.ellipse(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t, r0 + (r1 - r0) * t, ch)
+
+    def shade(self):
+        """Darker along bottom edges, lighter along top edges."""
+        out = [row[:] for row in self.p]
+        for y in range(N):
+            for x in range(N):
+                c = self.p[y][x]
+                if c not in SHADES or (x, y) in self.locked:
+                    continue
+                dark, light = SHADES[c]
+                if self.get(x, y + 1) == "." or self.get(x + 1, y + 1) == ".":
+                    out[y][x] = dark
+                elif light and self.get(x, y - 1) == "." and self.get(x - 1, y) != ".":
+                    out[y][x] = light
+        self.p = out
+
+    def outline(self):
+        out = [row[:] for row in self.p]
+        for y in range(N):
+            for x in range(N):
+                if self.p[y][x] != ".":
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if self.get(x + dx, y + dy) not in (".", "k"):
+                        out[y][x] = "k"
+                        break
+        self.p = out
+
+    def rows(self):
+        return ["".join(r) for r in self.p]
+
+
+def _inside(x, y, pts):
+    inside = False
+    j = len(pts) - 1
+    for i in range(len(pts)):
+        xi, yi = pts[i]; xj, yj = pts[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def eye(c, x, y, big=False):
+    if big:
+        c.rect(x, y, x + 1, y + 1, "w"); c.set(x + 1, y + 1, "k"); c.set(x, y + 1, "k")
+    else:
+        c.set(x, y, "k", lock=True)
+
+
+SP = {}
+
+
+def sponge():
+    c = Canvas()
+    c.ellipse(12, 21, 10, 2, "g")                                         # rock
+    tubes = [(3, 8, 7), (10, 15, 2), (17, 21, 10)]                        # (left, right, top)
+    for (x0, x1, top) in tubes:
+        c.poly([(x0, top), (x1, top), (x1 + 0.6, 20), (x0 - 0.6, 20)], "y")
+    c.shade()
+    for (x0, x1, top) in tubes:
+        cx = (x0 + x1) / 2
+        c.ellipse(cx, top + 0.8, (x1 - x0) / 2 - 0.6, 0.9, "o")           # dark opening
+        c.set(x0, top, "1", lock=True); c.set(x1, top, "1", lock=True)
+        for k, yy in enumerate(range(top + 4, 19, 3)):                    # pores
+            c.set(int(cx) + (k % 2) * 2 - 1, yy, "o", lock=True)
+    c.outline(); return c
+
+def worm():
+    c = Canvas()
+    pts = [(3, 17, 2.2), (6, 20, 2.4), (10, 19, 2.6), (12, 15, 2.6), (12, 11, 2.6), (14, 7, 2.6), (18, 5, 2.4), (21, 7, 2.2)]
+    c.blob(pts, "p")
+    c.blob([(11.5, 13.5, 2.9), (12.5, 10, 2.9)], "P")           # clitellum
+    c.shade()
+    for (x0, y0, x1, y1) in [(5, 18, 6, 17), (8, 20, 8, 18), (10, 17, 11, 19), (14, 12, 15, 10), (15, 6, 16, 8), (18, 4, 18, 6), (2, 15, 4, 16)]:
+        c.line(x0, y0, x1, y1, "P", lock=True)
+    c.outline(); return c
+
+
+def snail():
+    c = Canvas()
+    c.blob([(3, 19, 1.6), (12, 19, 2.2), (19, 17, 2.4)], "n")    # foot
+    c.blob([(19, 17, 2.4), (20, 12, 1.8)], "n")                  # head/neck
+    c.line(19, 11, 18, 4, "n", 1.2); c.line(21, 11, 22, 5, "n", 1.2)   # eye stalks
+    c.ellipse(10, 11, 7, 7, "b")                                 # shell
+    c.shade()
+    spiral = [(10, 11), (11, 11), (11, 10), (10, 9), (9, 10), (8, 11), (9, 13), (11, 13), (13, 12), (13, 9), (11, 7), (8, 7), (6, 9), (5, 12), (6, 15), (9, 16)]
+    for (a, b) in zip(spiral, spiral[1:]):
+        c.line(a[0], a[1], b[0], b[1], "B", lock=True)
+    c.set(18, 3, "k", lock=True); c.set(22, 4, "k", lock=True)
+    c.outline(); return c
+
+
+def octopus():
+    c = Canvas()
+    for (x0, x1, x2, y2) in [(6, 3, 2, 19), (9, 7, 7, 22), (14, 16, 17, 22), (17, 20, 22, 19)]:
+        c.path([(x0, 13), (x1, 17), (x2, y2)], "m", 2.4)
+    c.path([(11, 14), (10, 19), (12, 22)], "m", 2.2)
+    c.ellipse(12, 8, 7.5, 7, "m")
+    c.shade()
+    c.rect(8, 8, 10, 10, "w"); c.rect(14, 8, 16, 10, "w")
+    c.rect(9, 9, 10, 10, "k"); c.rect(15, 9, 16, 10, "k")
+    for (x, y) in [(12, 3), (9, 5), (15, 5), (6, 7)]:
+        c.set(x, y, "3", lock=True)
+    c.set(11, 12, "M", lock=True); c.set(12, 12, "M", lock=True)
+    c.outline(); return c
+
+
+def crab():
+    c = Canvas()
+    for side in (-1, 1):
+        for i in range(3):                                               # legs
+            x0, y0 = 12 + side * 6, 14 + i * 1.5
+            c.path([(x0, y0), (12 + side * 10, y0 + 1), (12 + side * 11, y0 + 4)], "r", 1)
+        c.line(12 + side * 5, 12, 12 + side * 8, 8, "r", 1.8)           # arm
+        c.ellipse(12 + side * 8.5, 5.5, 2.8, 2.6, "r")                   # claw
+    c.ellipse(12, 14, 8, 4.4, "r")
+    c.line(10, 10, 9, 7, "r", 1); c.line(14, 10, 15, 7, "r", 1)        # eye stalks
+    c.shade()
+    for x in (3, 20):                                                   # open pincers
+        c.rect(x, 2, x + 1, 4, ".")
+        for yy in range(2, 5):
+            c.locked.discard((x, yy)); c.locked.discard((x + 1, yy))
+    c.rect(8, 6, 9, 7, "w"); c.set(9, 7, "k", lock=True)
+    c.rect(15, 6, 16, 7, "w"); c.set(15, 7, "k", lock=True)
+    c.line(10, 16, 14, 16, "R", lock=True)
+    c.set(8, 12, "4", lock=True); c.set(12, 11, "4", lock=True); c.set(16, 12, "4", lock=True)
+    c.outline(); return c
+
+def shrimp():
+    c = Canvas()
+    arc = [(15, 6, 3.2), (18, 9, 3.2), (19, 13, 3.0), (17, 17, 2.6), (13, 19, 2.2), (9, 19, 1.8)]
+    c.blob(arc, "s")
+    c.poly([(9, 17), (4, 15), (5, 19), (4, 22), (9, 21)], "s")          # tail fan
+    c.shade()
+    for (x0, y0, x1, y1) in [(15, 4, 13, 9), (19, 7, 16, 10), (21, 12, 17, 13), (19, 17, 16, 15), (14, 21, 13, 17)]:
+        c.line(x0, y0, x1, y1, "S", lock=True)
+    c.line(12, 5, 2, 1, "S", lock=True); c.line(12, 6, 1, 6, "S", lock=True)   # antennae
+    for (x, y) in [(12, 11), (13, 13), (13, 15)]:
+        c.set(x, y, "S", lock=True)                                      # legs tucked under
+    c.rect(15, 5, 16, 6, "w"); c.set(16, 6, "k", lock=True)
+    c.outline(); return c
+
+def butterflyfish():
+    c = Canvas()
+    c.poly([(2, 8), (6, 12), (2, 16)], "f")                              # tail
+    c.poly([(6, 6), (10, 2), (15, 4), (12, 7)], "f")                     # dorsal fin
+    c.poly([(6, 18), (10, 22), (15, 20), (12, 17)], "f")                 # anal fin
+    c.ellipse(12, 12, 7, 7, "f")                                         # disc body
+    c.rect(18, 11, 21, 13, "f")                                          # snout
+    c.shade()
+    for y in range(N):                                                   # black band through the eye
+        for x in (15, 16):
+            if c.get(x, y) not in (".", "k"):
+                c.set(x, y, "k", lock=True)
+    c.rect(15, 10, 16, 11, "w"); c.set(16, 11, "k", lock=True)
+    for x in (8, 11):                                                    # faint vertical stripes
+        for y in range(N):
+            if c.get(x, y) == "f":
+                c.set(x, y, "F", lock=True)
+    c.set(21, 12, "k", lock=True)
+    c.outline(); return c
+
+def seastar():
+    c = Canvas()
+    pts = []
+    for i in range(10):
+        ang = -math.pi / 2 + i * math.pi / 5
+        r = 11 if i % 2 == 0 else 4.6
+        pts.append((11.5 + r * math.cos(ang), 12.5 + r * math.sin(ang)))
+    c.poly(pts, "t")
+    c.shade()
+    for (x, y) in [(11, 5), (12, 8), (11, 12), (13, 12), (15, 10), (18, 9), (8, 10), (5, 9), (9, 15), (7, 18), (14, 15), (16, 18)]:
+        c.set(x, y, "T", lock=True)
+    c.set(12, 11, "7", lock=True)
+    c.outline(); return c
+
+
+def owl():
+    c = Canvas()
+    c.ellipse(12, 14, 8, 8.5, "u")
+    c.poly([(4, 3), (8, 7), (5, 9)], "u"); c.poly([(20, 3), (16, 7), (19, 9)], "u")   # ear tufts
+    c.shade()
+    c.ellipse(8.5, 10, 3.4, 3.2, "8"); c.ellipse(15.5, 10, 3.4, 3.2, "8")            # facial disc
+    c.ellipse(8.5, 10, 2.1, 2.1, "f"); c.ellipse(15.5, 10, 2.1, 2.1, "f")
+    c.rect(8, 9, 9, 10, "k"); c.rect(15, 9, 16, 10, "k"); c.set(8, 9, "w"); c.set(15, 9, "w")
+    c.poly([(11, 12), (13, 12), (12, 15)], "Y")                                        # beak
+    c.ellipse(12, 18, 4.5, 3.5, "8")                                                   # chest
+    for (x, y) in [(10, 17), (13, 17), (11, 19), (14, 19), (12, 21)]:
+        c.set(x, y, "U")
+    c.line(5, 14, 6, 19, "U"); c.line(19, 14, 18, 19, "U")                             # wing edges
+    c.rect(9, 22, 10, 22, "Y"); c.rect(14, 22, 15, 22, "Y")
+    for k in list(c.locked): pass
+    c.outline(); return c
+
+
+def crocodile():
+    c = Canvas()
+    c.poly([(0, 13), (6, 10), (16, 10), (16, 16), (6, 16)], "v")       # tail + body
+    c.poly([(15, 11), (23, 12), (23, 15), (15, 16)], "v")              # snout
+    c.ellipse(16, 10, 2.2, 2, "v")                                     # eye bump
+    c.rect(5, 16, 7, 18, "v"); c.rect(12, 16, 14, 18, "v")             # legs
+    c.shade()
+    c.line(4, 15, 15, 15, "x", lock=True); c.line(16, 15, 22, 15, "x", lock=True)   # belly/jaw
+    for x in range(2, 15, 2):
+        c.set(x, 10 + (1 if x < 6 else 0), "V", lock=True)              # scutes
+        c.set(x, 9 + (1 if x < 6 else 0), "v")
+    c.set(16, 9, "f", lock=True); c.set(17, 9, "k", lock=True)
+    for x in range(17, 23, 2):
+        c.set(x, 14, "w", lock=True)                                   # teeth
+    c.set(22, 12, "k", lock=True)                                      # nostril
+    c.outline(); return c
+
+
+def seagull():
+    c = Canvas()
+    c.poly([(1, 12), (6, 11), (6, 15)], "w")                           # tail
+    c.ellipse(11, 14, 7, 4.5, "w")
+    c.ellipse(17, 8, 3.6, 3.4, "w")                                    # head
+    c.line(15, 10, 14, 12, "w", 3)
+    c.ellipse(10, 12.5, 6.5, 3, "g")                                   # wing
+    c.poly([(2, 11), (6, 10), (6, 13)], "Q")                           # wing tip
+    c.poly([(20, 8), (23, 9), (20, 10)], "f")                          # beak
+    c.line(9, 18, 9, 21, "O"); c.line(13, 18, 13, 21, "O")             # legs
+    c.shade()
+    c.set(22, 9, "X", lock=True)
+    c.set(18, 7, "k", lock=True)
+    c.rect(4, 11, 5, 12, "k")
+    c.outline(); return c
+
+
+def moonjelly():
+    c = Canvas()
+    for i, x in enumerate([5, 9, 15, 19]):
+        wav = [(x, 12), (x + (1 if i % 2 else -1), 15), (x, 18), (x + (1 if i % 2 else -1), 21)]
+        c.path(wav, "j", 1)
+    c.path([(11, 12), (10, 16), (12, 19), (11, 22)], "J", 1.6)           # oral arms
+    c.path([(13, 12), (14, 16), (12, 19), (13, 22)], "J", 1.6)
+    c.poly([(1.5, 12), (3, 6), (7, 2.5), (12, 1.5), (17, 2.5), (21, 6), (22.5, 12)], "j")
+    c.shade()
+    for cx in (7, 11, 13, 17):                                         # four gonad rings
+        c.ellipse(cx, 7.5, 1.6, 1.8, "z"); c.set(cx, 7.5, "j", lock=True)
+    for x in range(2, 23, 3):
+        c.set(x, 12, "J", lock=True)
+    c.outline(); return c
+
+
+def whaleshark():
+    c = Canvas()
+    c.poly([(1, 5), (5, 11), (1, 18), (4, 12)], "d")                    # tail
+    c.poly([(9, 7), (12, 3), (14, 7)], "d")                              # dorsal fin
+    c.poly([(3, 9), (16, 6), (22, 8), (23, 13), (21, 16), (12, 17), (4, 14)], "d")
+    c.poly([(12, 15), (15, 15), (11, 20)], "d")                          # pectoral fin
+    c.shade()
+    c.poly([(5, 13), (21, 14), (21, 16), (12, 17), (5, 14)], "g")       # pale belly
+    for (x, y) in [(8, 9), (11, 8), (14, 8), (17, 8), (20, 9), (9, 11), (12, 10), (15, 10), (18, 11),
+                   (7, 12), (10, 12), (13, 12), (16, 12), (19, 13), (6, 10), (21, 11)]:
+        c.set(x, y, "w", lock=True)
+    c.line(19, 14, 23, 14, "k", lock=True)                              # wide mouth
+    c.set(20, 10, "k", lock=True)
+    c.outline(); return c
+
+
+def clownfish():
+    c = Canvas()
+    c.poly([(2, 8), (6, 12), (2, 16)], "O")                              # tail
+    c.ellipse(9, 6.5, 4, 2, "O")                                         # dorsal fin
+    c.ellipse(12.5, 12, 8.5, 6, "O")
+    c.ellipse(11, 18, 2.5, 1.6, "O")                                     # pelvic fin
+    c.shade()
+    for x, top, bot in [(17, 7, 17), (11, 6, 18), (5, 9, 15)]:
+        c.line(x, top, x, bot, "w", 2.2, lock=True)
+        c.line(x - 1.5, top, x - 1.5, bot, "k", 1, lock=True); c.line(x + 1.5, top, x + 1.5, bot, "k", 1, lock=True)
+    for (x, y) in [(2, 8), (2, 16)]:
+        c.set(x, y, "k", lock=True)
+    c.rect(19, 10, 20, 11, "w"); c.set(20, 11, "k", lock=True)
+    c.set(21, 13, "!", lock=True)
+    c.outline(); return c
+
+
+def pufferfish():
+    c = Canvas()
+    c.poly([(1, 9), (5, 12), (1, 15)], "a")                              # tail
+    c.ellipse(12.5, 12, 8.5, 8.5, "a")
+    c.shade()
+    c.ellipse(13, 16.5, 6, 3.5, "#")                                     # pale belly
+    for ang in range(0, 360, 30):
+        r = math.radians(ang)
+        c.line(12.5 + 8.6 * math.cos(r), 12 + 8.6 * math.sin(r), 12.5 + 10.4 * math.cos(r), 12 + 10.4 * math.sin(r), "A", 1, lock=True)
+    for (x, y) in [(9, 7), (12, 6), (15, 7), (8, 10), (11, 9), (14, 10)]:
+        c.set(x, y, "A", lock=True)
+    c.rect(16, 9, 18, 11, "w"); c.rect(17, 10, 18, 11, "k")
+    c.line(19, 14, 21, 14, "U", lock=True)                               # mouth
+    c.ellipse(10, 14, 2, 1.4, "A")                                       # fin
+    c.outline(); return c
+
+
+def anglerfish():
+    c = Canvas()
+    c.poly([(1, 10), (5, 14), (1, 18)], "E")                             # tail
+    c.ellipse(12, 14.5, 9, 7, "E")
+    c.path([(12, 8), (11, 4), (14, 2), (17, 4)], "e", 1)                  # illicium
+    c.shade()
+    c.ellipse(18, 4.5, 1.8, 1.8, "l"); c.set(18, 4, "w", lock=True)      # glowing lure
+    c.poly([(13, 13), (22, 11), (22, 19), (13, 17)], "k")                # gaping mouth
+    for x in range(14, 22, 2):
+        c.set(x, 13 - (x - 14) // 4, "w", lock=True); c.set(x + 1, 17 + (x - 14) // 4, "w", lock=True)
+    c.rect(15, 9, 16, 10, "l"); c.set(16, 10, "k", lock=True)
+    c.ellipse(8, 17, 2, 1.4, "$")
+    c.outline(); return c
+
+
+def seaturtle():
+    c = Canvas()
+    c.blob([(9, 7, 2.6), (5, 3, 1.6)], "c"); c.blob([(14, 7, 2.6), (18, 3, 1.6)], "c")     # front flippers
+    c.blob([(8, 17, 2.0), (5, 20, 1.4)], "c"); c.blob([(15, 17, 2.0), (18, 20, 1.4)], "c") # back flippers
+    c.ellipse(20, 12, 3, 2.6, "c")                                       # head
+    c.ellipse(11.5, 12, 8, 6.5, "h")                                     # shell
+    c.shade()
+    for (a, b) in [((8, 9), (15, 9)), ((8, 15), (15, 15)), ((11.5, 6), (11.5, 18)), ((8, 9), (5, 12)), ((15, 9), (18, 12)),
+                   ((8, 15), (5, 12)), ((15, 15), (18, 12))]:
+        c.line(a[0], a[1], b[0], b[1], "H", lock=True)
+    c.set(21, 11, "k", lock=True)
+    for (x, y) in [(6, 4), (17, 4), (6, 19), (17, 19), (20, 13)]:
+        c.set(x, y, "C", lock=True)
+    c.outline(); return c
+
+def seahorse():
+    c = Canvas()
+    body = [(12, 5, 3.0), (13, 9, 2.8), (12, 13, 3.0), (11, 16, 2.6), (12, 19, 1.8), (14, 21, 1.4), (16, 20, 1.1), (16, 18, 1.0), (14.5, 17.5, 0.9)]
+    c.blob(body, "Z")
+    c.line(14, 6, 18.5, 7.5, "Z", 2.0)                                   # snout
+    c.poly([(9, 2), (11, 0.5), (12, 3)], "Z")                             # crown
+    c.poly([(9, 11), (5, 12), (9, 15)], "&")                              # dorsal fin
+    c.shade()
+    for y in range(8, 18, 2):
+        c.line(12, y, 14, y, "%", lock=True)                             # ridges
+    c.rect(12, 4, 13, 5, "w"); c.set(13, 5, "k", lock=True)
+    c.outline(); return c
+
+def nudibranch():
+    c = Canvas()
+    c.poly([(1, 17), (4, 13), (19, 12), (23, 15), (21, 18), (3, 19)], "I")
+    for x in range(5, 18, 3):                                             # cerata
+        c.line(x, 13, x - 1, 8 + (x % 2), "=", 1.6)
+        c.line(x + 1, 13, x + 2, 9, "+", 1.2)
+    c.line(19, 12, 20, 7, "=", 1.2); c.line(21, 13, 23, 8, "=", 1.2)       # rhinophores
+    c.shade()
+    c.line(2, 18, 21, 18, "=", lock=True)                                 # orange rim
+    for x in range(5, 19, 4):
+        c.set(x, 15, "+", lock=True)
+    c.outline(); return c
+
+
+def dolphin():
+    c = Canvas()
+    c.poly([(1, 4), (5, 9), (2, 14), (6, 11)], "q")                       # flukes
+    c.blob([(5, 10, 1.6), (9, 10, 3.0), (14, 10, 3.8), (18, 11, 3.0)], "q")
+    c.line(20, 11, 23, 12, "q", 1.8)                                      # beak
+    c.poly([(11, 7), (15, 2), (15, 7)], "q")                               # dorsal fin
+    c.poly([(13, 13), (16, 13), (12, 18)], "q")                            # flipper
+    c.shade()
+    for (x, y) in [(10, 12), (11, 12), (12, 13), (13, 13), (14, 13), (15, 13), (16, 13), (17, 13), (18, 13), (19, 13), (20, 12), (21, 12)]:
+        if c.get(x, y) not in (".", "k"):
+            c.set(x, y, "~", lock=True)                                    # pale belly
+    c.set(18, 9, "k", lock=True)
+    c.line(20, 12, 22, 12, "-", lock=True)
+    c.outline(); return c
+
+BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", octopus), ("crab", crab),
+            ("shrimp", shrimp), ("fish", butterflyfish), ("seastar", seastar), ("owl", owl),
+            ("crocodile", crocodile), ("seagull", seagull), ("jellyfish", moonjelly),
+            ("whaleshark", whaleshark), ("clownfish", clownfish), ("pufferfish", pufferfish),
+            ("anglerfish", anglerfish), ("seaturtle", seaturtle), ("seahorse", seahorse),
+            ("nudibranch", nudibranch), ("dolphin", dolphin)]
+
+NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octopus",
+         "crab": "crab", "shrimp": "shrimp", "fish": "butterflyfish", "seastar": "sea star",
+         "owl": "owl", "crocodile": "crocodile", "seagull": "seagull", "jellyfish": "moon jelly",
+         "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
+         "anglerfish": "anglerfish", "seaturtle": "sea turtle", "seahorse": "seahorse",
+         "nudibranch": "nudibranch", "dolphin": "dolphin"}
+
+
+def render(grid, scale):
+    h, w = len(grid), len(grid[0])
+    img = Image.new("RGBA", (w * scale, h * scale), (35, 48, 102, 255))
+    for y, row in enumerate(grid):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.paste(ImageColor.getrgb(PAL.get(ch, "#ff00ff")), (x * scale, y * scale, (x + 1) * scale, (y + 1) * scale))
+    return img
+
+
+def build():
+    return {k: f().rows() for k, f in BUILDERS}
+
+
+def sheet(sprites, path, scale=5, cols=10):
+    cell = N * scale + 14
+    keys = list(sprites)
+    img = Image.new("RGBA", (cols * cell, ((len(keys) + cols - 1) // cols) * cell), (35, 48, 102, 255))
+    for i, k in enumerate(keys):
+        img.paste(render(sprites[k], scale), ((i % cols) * cell + 7, (i // cols) * cell + 7))
+    img.save(path)
+
+
+if __name__ == "__main__":
+    sprites = build()
+    bad = [(k, ch) for k, g in sprites.items() for r in g for ch in r if ch != "." and ch not in PAL]
+    assert not bad, bad
+    sheet(sprites, "sprites_preview.png")
+    if len(sys.argv) > 1:
+        # Hearts and the big jellyfish keep their own colour letters so they
+        # never clash with the animals' palette.
+        old = json.loads(open(sys.argv[1]).read().split("=", 1)[1].rstrip().rstrip(";"))
+        remap = lambda grid: ["".join({"h": "<", "H": ">", "e": "^"}.get(ch, ch) for ch in row) for row in grid]
+        pal = dict(PAL)
+        pal.update({"<": "#ef3e36", ">": "#ffb0a8", "^": "#333c57", "(": "#6fc3ff"})
+        heart = old["heart"] if any("<" in r for r in old["heart"]) else remap(old["heart"])
+        heart_empty = old["heartEmpty"] if any("^" in r for r in old["heartEmpty"]) else remap(old["heartEmpty"])
+        out = {"palette": pal, "organisms": sprites, "heart": heart, "heartEmpty": heart_empty,
+               "jellyBell": old["jellyBell"], "names": NAMES, "size": N}
+        js = ("// Pixel-art sprites for Jellyfish Zap. Each sprite is a grid of\n"
+              "// characters; every character is one pixel coloured from PALETTE\n"
+              "// ('.' is transparent). Organisms are 24x24, drawn by sprites24.py.\n"
+              "window.JZ_SPRITES = " + json.dumps(out, indent=1) + ";\n")
+        open(sys.argv[1], "w").write(js)
+    print("ok", len(sprites))

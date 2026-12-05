@@ -88,7 +88,7 @@ Timer length, life bar size, starting and maximum lives, prompts per round and t
 
 All artwork is pixel art drawn in code, so it looks the same in every browser. No emoji or image files are used.
 
-- **Sprites** live in `docs/sprites.js`. There are 20 organisms to choose from (sponge, worm, snail, octopus, crab, shrimp, butterflyfish, sea star, owl, crocodile, seagull, moon jelly, whale shark, clownfish, pufferfish, anglerfish, sea turtle, seahorse, nudibranch and dolphin), each a 16×16 grid of letters where each letter is one pixel and `.` is transparent. The colours are listed in `palette` at the top. To redraw an organism, edit its grid, keeping every row 16 characters long. To add one, add a new grid and a name in `names`; the picker on the start screen updates by itself.
+- **Sprites** live in `docs/sprites.js`. There are 20 organisms to choose from (sponge, worm, snail, octopus, crab, shrimp, butterflyfish, sea star, owl, crocodile, seagull, moon jelly, whale shark, clownfish, pufferfish, anglerfish, sea turtle, seahorse, nudibranch and dolphin), each a 24×24 grid of letters where each letter is one pixel and `.` is transparent. They're drawn from simple shapes by `tools/sprites24.py` (run `python3 tools/sprites24.py docs/sprites.js` to rebuild them after editing a drawing). The picker on the start screen lists whatever organisms are in `sprites.js`.
 - **Fonts** are bundled in `docs/fonts`: Press Start 2P for headings and VT323 for reading text. Both are free under the SIL Open Font License (see `docs/fonts/LICENSE.txt`) and work offline.
 - **Colours and effects** are in `docs/style.css`. The jellyfish changes colour from blue to red as the fuse burns down, and the fuse is a ring of blocks that go out one by one.
 
@@ -145,6 +145,7 @@ docs/               the online classroom version (what GitHub Pages publishes)
   fonts/            bundled pixel fonts (SIL Open Font License)
 app.R               RStudio version: game logic and page layout
 scoreboard/Code.gs  Google Apps Script for the class ranking (paste into your Sheet)
+tools/sprites24.py  draws the 24x24 organism sprites (Python + Pillow)
 R/answer_check.R    RStudio version: answer rules (kept identical to engine.js)
 data/questions_animal_diversity.csv  animal diversity bank (68 prompts)
 data/questions_deep_sea.csv          deep-sea bank, Lecture 26 (67 prompts)
