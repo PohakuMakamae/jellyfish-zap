@@ -12,9 +12,10 @@
 
   // Game settings -----------------------------------------------------------
   var SETTINGS = {
-    fuseSeconds: 60,          // base time for each prompt
-    carryOver: true,          // leftover time is added to the next prompt's fuse
+    fuseSeconds: 20,          // time for each prompt
+    lifeBarSeconds: 60,       // saved seconds needed to fill the life bar
     startingLives: 2,
+    maxLives: 5,              // the life bar can't push lives above this
     promptsPerRound: 20,
     questionFile: "questions.csv",
     subtitle: "Animal diversity, Porifera to Chordata: answer before the fuse burns out.",
@@ -23,22 +24,32 @@
 
   // Answer checking -----------------------------------------------------------
   var PHYLUM_ALIASES = {
-    Porifera: ["Porifera", "poriferan", "poriferans", "sponges", "sponge"],
-    Cnidaria: ["Cnidaria", "cnidarian", "cnidarians", "Coelenterata", "coelenterates"],
+    Porifera: ["Porifera", "poriferan", "poriferans", "sponges", "sponge", "sea sponges"],
+    Cnidaria: ["Cnidaria", "cnidarian", "cnidarians", "Coelenterata", "coelenterates", "Coelenterate"],
     Ctenophora: ["Ctenophora", "ctenophore", "ctenophores", "comb jellies", "comb jelly"],
-    Platyhelminthes: ["Platyhelminthes", "platyhelminth", "platyhelminths", "flatworms", "flatworm"],
-    Nematoda: ["Nematoda", "nematode", "nematodes", "roundworms", "roundworm", "Nemata"],
+    Platyhelminthes: ["Platyhelminthes", "platyhelminth", "platyhelminths", "flatworms", "flatworm", "flat worms", "Platyhelminthe"],
+    Nematoda: ["Nematoda", "nematode", "nematodes", "roundworms", "roundworm", "Nemata", "round worms"],
     Rotifera: ["Rotifera", "rotifer", "rotifers"],
     Nemertea: ["Nemertea", "nemertean", "nemerteans", "ribbon worms", "ribbon worm"],
-    Mollusca: ["Mollusca", "mollusc", "molluscs", "mollusk", "mollusks"],
-    Annelida: ["Annelida", "annelid", "annelids", "segmented worms", "segmented worm"],
+    Mollusca: ["Mollusca", "mollusc", "molluscs", "mollusk", "mollusks", "molluscan", "molluscans"],
+    Annelida: ["Annelida", "annelid", "annelids", "segmented worms", "segmented worm", "annelid worms"],
     Arthropoda: ["Arthropoda", "arthropod", "arthropods"],
     Tardigrada: ["Tardigrada", "tardigrade", "tardigrades", "water bears", "water bear"],
     Onychophora: ["Onychophora", "onychophoran", "velvet worms", "velvet worm"],
     Brachiopoda: ["Brachiopoda", "brachiopod", "brachiopods", "lamp shells"],
     Echinodermata: ["Echinodermata", "echinoderm", "echinoderms"],
     Hemichordata: ["Hemichordata", "hemichordate", "hemichordates", "acorn worms", "acorn worm"],
-    Chordata: ["Chordata", "chordate", "chordates"]
+    Chordata: ["Chordata", "chordate", "chordates"],
+    Bryozoa: ["Bryozoa", "bryozoan", "bryozoans", "Ectoprocta", "ectoprocts", "moss animals"],
+    Phoronida: ["Phoronida", "phoronid", "phoronids", "horseshoe worms"],
+    Chaetognatha: ["Chaetognatha", "chaetognath", "chaetognaths", "arrow worms", "arrow worm"],
+    Nematomorpha: ["Nematomorpha", "nematomorph", "nematomorphs", "horsehair worms", "horsehair worm", "gordian worms"],
+    Priapulida: ["Priapulida", "priapulid", "priapulids", "penis worms"],
+    Kinorhyncha: ["Kinorhyncha", "kinorhynch", "kinorhynchs", "mud dragons"],
+    Loricifera: ["Loricifera", "loriciferan", "loriciferans"],
+    Acanthocephala: ["Acanthocephala", "acanthocephalan", "acanthocephalans", "thorny-headed worms", "spiny-headed worms"],
+    Gastrotricha: ["Gastrotricha", "gastrotrich", "gastrotrichs"],
+    Entoprocta: ["Entoprocta", "entoproct", "entoprocts", "Kamptozoa"]
   };
 
   var CONFUSABLE_TERMS = [
@@ -260,7 +271,7 @@
     state = {
       order: drawRound(bank, SETTINGS.promptsPerRound), idx: 0,
       lives: SETTINGS.startingLives, score: 0, resolved: true,
-      attempts: [], history: [], carry: 0, fuse: SETTINGS.fuseSeconds
+      attempts: [], history: [], bar: 0, livesEarned: 0, fuse: SETTINGS.fuseSeconds
     };
   }
   function currentQ() { return bank[state.order[state.idx - 1]]; }
@@ -270,20 +281,20 @@
     state.resolved = false;
     state.attempts = [];
     var q = currentQ();
-    state.fuse = SETTINGS.fuseSeconds + state.carry;
+    state.fuse = SETTINGS.fuseSeconds;
     emit("prompt", {
       index: state.idx, total: state.order.length, prompt: q.prompt,
       phylum: q.group, topic: q.topic, lives: state.lives, score: state.score,
-      maxScore: state.order.length, fuse: state.fuse, bonus: round1(state.carry),
-      base: SETTINGS.fuseSeconds
+      maxScore: state.order.length, fuse: state.fuse, base: SETTINGS.fuseSeconds,
+      bar: round1(state.bar), barMax: SETTINGS.lifeBarSeconds
     });
   }
 
-  function record(result, answer, elapsed) {
+  function record(result, answer, elapsed, saved) {
     var q = currentQ();
     state.history.push({
       prompt: q.prompt, phylum: q.group, result: result, answer: answer || null,
-      elapsed: elapsed == null ? null : elapsed, fuse: round1(state.fuse), carried: state.carry,
+      elapsed: elapsed == null ? null : elapsed, fuse: round1(state.fuse), saved: saved || 0,
       attempts: state.attempts.slice(), examples: exampleAnswers(q.answers)
     });
   }
@@ -304,9 +315,23 @@
       if (checkAnswer(text, q)) {
         state.score += 1;
         state.resolved = true;
-        state.carry = SETTINGS.carryOver ? round1(state.fuse - elapsed) : 0;
-        record("correct", text, round1(elapsed));
-        emit("correct", { answer: text, elapsed: round1(elapsed), carry: state.carry, score: state.score,
+        // Time left on the fuse goes into the life bar. A full bar gives a
+        // life back (or an extra life) and starts filling again.
+        var saved = round1(Math.max(0, state.fuse - elapsed));
+        state.bar += saved;
+        var lifeGained = null;
+        while (state.bar >= SETTINGS.lifeBarSeconds && state.lives < SETTINGS.maxLives) {
+          state.bar -= SETTINGS.lifeBarSeconds;
+          lifeGained = state.lives < SETTINGS.startingLives ? "back" : "extra";
+          state.lives += 1;
+          state.livesEarned += 1;
+        }
+        if (state.lives >= SETTINGS.maxLives) state.bar = Math.min(state.bar, SETTINGS.lifeBarSeconds);
+        state.bar = round1(state.bar);
+        record("correct", text, round1(elapsed), saved);
+        emit("correct", { answer: text, elapsed: round1(elapsed), saved: saved, bar: state.bar,
+                          barMax: SETTINGS.lifeBarSeconds, lives: state.lives, lifeGained: lifeGained,
+                          maxedOut: state.lives >= SETTINGS.maxLives, score: state.score,
                           explanation: q.explanation, last: state.idx >= state.order.length });
       } else {
         if (state.attempts.indexOf(text) < 0) state.attempts.push(text);
@@ -317,15 +342,15 @@
       var qz = currentQ();
       state.lives -= 1;
       state.resolved = true;
-      record("zapped");     // bonus time is kept
-      emit("zapped", { lives: state.lives, carry: state.carry, explanation: qz.explanation,
+      record("zapped");     // the life bar keeps what it has
+      emit("zapped", { lives: state.lives, bar: state.bar, barMax: SETTINGS.lifeBarSeconds, explanation: qz.explanation,
                        examples: exampleAnswers(qz.answers),
                        last: state.lives <= 0 || state.idx >= state.order.length });
     } else if (ev.type === "next") {
       if (!state.resolved) return;
       if (state.lives <= 0 || state.idx >= state.order.length) {
         emit("results", { lives: state.lives, score: state.score, maxScore: state.order.length,
-                          survived: state.lives > 0, history: state.history });
+                          survived: state.lives > 0, livesEarned: state.livesEarned, history: state.history });
       } else sendPrompt();
     }
   }
@@ -345,7 +370,7 @@
     if (!ul) return;
     var items = [
       SETTINGS.promptsPerRound + " prompts. Each one gives you " + SETTINGS.fuseSeconds + " seconds.",
-      SETTINGS.carryOver ? "Answer fast: any time you have left carries over to the next prompt, and it keeps stacking. You keep it even if you get zapped." : null,
+      "Answer fast: the time you have left fills your life bar. Fill it (" + SETTINGS.lifeBarSeconds + " seconds) to get a life back or earn an extra one. Getting zapped doesn't empty it.",
       "Answer in 1-" + SETTINGS.maxAnswerWords + " words. Wrong answers don't cost anything, so keep trying until you get it, but the fuse keeps burning.",
       "If the fuse runs out, the jellyfish zaps you. You have " + SETTINGS.startingLives + " lives.",
       "Your score is how many of the " + SETTINGS.promptsPerRound + " prompts you get right."

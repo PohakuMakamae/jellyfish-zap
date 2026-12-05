@@ -45,7 +45,11 @@
       <header class="hud">
         <div class="hud-item"><span class="hud-label">Prompt</span><span id="hud-progress">1/20</span></div>
         <div class="hud-item"><span class="hud-label">Lives</span><span id="hud-lives"></span></div>
-        <div class="hud-item"><span class="hud-label">Bonus time</span><span id="hud-bonus">+0s</span></div>
+        <div class="hud-item meter-wrap life-wrap">
+          <span class="hud-label">Life bar</span>
+          <div class="meter"><div id="lifebar-fill"></div></div>
+          <span id="hud-lifebar">0s</span>
+        </div>
         <div class="hud-item meter-wrap">
           <span class="hud-label">Score</span>
           <div class="meter"><div id="meter-fill"></div></div>

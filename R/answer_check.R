@@ -9,23 +9,33 @@
 # Writing "@Mollusca" in the answers column of questions.csv expands to
 # every name below. Add a phylum here to make "@Name" available.
 phylum_aliases <- list(
-  Porifera        = c("Porifera", "poriferan", "poriferans", "sponges", "sponge"),
-  Cnidaria        = c("Cnidaria", "cnidarian", "cnidarians", "Coelenterata", "coelenterates"),
+  Porifera        = c("Porifera", "poriferan", "poriferans", "sponges", "sponge", "sea sponges"),
+  Cnidaria        = c("Cnidaria", "cnidarian", "cnidarians", "Coelenterata", "coelenterates", "Coelenterate"),
   Ctenophora      = c("Ctenophora", "ctenophore", "ctenophores", "comb jellies", "comb jelly"),
   Platyhelminthes = c("Platyhelminthes", "Platyhelminthes", "platyhelminth", "platyhelminths",
-                      "flatworms", "flatworm"),
-  Nematoda        = c("Nematoda", "nematode", "nematodes", "roundworms", "roundworm", "Nemata"),
+                      "flatworms", "flatworm", "flat worms", "Platyhelminthe"),
+  Nematoda        = c("Nematoda", "nematode", "nematodes", "roundworms", "roundworm", "Nemata", "round worms"),
   Rotifera        = c("Rotifera", "rotifer", "rotifers"),
   Nemertea        = c("Nemertea", "nemertean", "nemerteans", "ribbon worms", "ribbon worm"),
-  Mollusca        = c("Mollusca", "mollusc", "molluscs", "mollusk", "mollusks"),
-  Annelida        = c("Annelida", "annelid", "annelids", "segmented worms", "segmented worm"),
+  Mollusca        = c("Mollusca", "mollusc", "molluscs", "mollusk", "mollusks", "molluscan", "molluscans"),
+  Annelida        = c("Annelida", "annelid", "annelids", "segmented worms", "segmented worm", "annelid worms"),
   Arthropoda      = c("Arthropoda", "arthropod", "arthropods"),
   Tardigrada      = c("Tardigrada", "tardigrade", "tardigrades", "water bears", "water bear"),
   Onychophora     = c("Onychophora", "onychophoran", "velvet worms", "velvet worm"),
   Brachiopoda     = c("Brachiopoda", "brachiopod", "brachiopods", "lamp shells"),
   Echinodermata   = c("Echinodermata", "echinoderm", "echinoderms"),
   Hemichordata    = c("Hemichordata", "hemichordate", "hemichordates", "acorn worms", "acorn worm"),
-  Chordata        = c("Chordata", "chordate", "chordates")
+  Chordata        = c("Chordata", "chordate", "chordates"),
+  Bryozoa         = c("Bryozoa", "bryozoan", "bryozoans", "Ectoprocta", "ectoprocts", "moss animals"),
+  Phoronida       = c("Phoronida", "phoronid", "phoronids", "horseshoe worms"),
+  Chaetognatha    = c("Chaetognatha", "chaetognath", "chaetognaths", "arrow worms", "arrow worm"),
+  Nematomorpha    = c("Nematomorpha", "nematomorph", "nematomorphs", "horsehair worms", "horsehair worm", "gordian worms"),
+  Priapulida      = c("Priapulida", "priapulid", "priapulids", "penis worms"),
+  Kinorhyncha     = c("Kinorhyncha", "kinorhynch", "kinorhynchs", "mud dragons"),
+  Loricifera      = c("Loricifera", "loriciferan", "loriciferans"),
+  Acanthocephala  = c("Acanthocephala", "acanthocephalan", "acanthocephalans", "thorny-headed worms", "spiny-headed worms"),
+  Gastrotricha    = c("Gastrotricha", "gastrotrich", "gastrotrichs"),
+  Entoprocta      = c("Entoprocta", "entoproct", "entoprocts", "Kamptozoa")
 )
 
 # Look-alike wrong terms that may not appear as an answer anywhere in the

@@ -1,6 +1,6 @@
 # Jellyfish Zap
 
-A fast-paced study game for marine biology. The live question bank is `docs/questions.csv` (currently animal diversity, Porifera to Chordata). Other banks are saved in `data/`. A jellyfish sits in the middle of a ring of organisms. Each prompt lights a 60-second fuse, plus any bonus time saved up from earlier prompts. Type a correct answer before it burns out, or you get zapped and lose one of your two lives. The score is how many of the 20 prompts you get right.
+A fast-paced study game for marine biology. The live question bank is `docs/questions.csv` (currently animal diversity, Porifera to Chordata). Other banks are saved in `data/`. A jellyfish sits in the middle of a ring of organisms. Each prompt lights a 20-second fuse, and time left over fills a life bar that earns lives. Type a correct answer before it burns out, or you get zapped and lose one of your two lives. The score is how many of the 20 prompts you get right.
 
 This is the **solo version**. The other organisms in the ring are placeholders for classmates in a future multiplayer version.
 
@@ -49,15 +49,16 @@ Good to know:
 ## How a round works
 
 - There are 20 prompts. Each round draws one prompt from every group in the `group` column (for the deep-sea bank: environment, mesopelagic, bathypelagic & abyssopelagic, benthos, and vents & seeps), fills the rest at random, then shuffles them.
-- Each prompt gives 60 seconds. **Time left over carries to the next prompt and keeps stacking.** For example, answering the first prompt in 2 seconds makes the second prompt's fuse 118 seconds. The current bonus is shown as "Bonus time" at the top.
-- Getting zapped costs a life but not the bonus time. The next prompt still gets 60 seconds plus the saved bonus.
+- Each prompt gives 20 seconds.
+- **Time left over fills the life bar** (shown at the top). For example, answering in 5 seconds adds 15 seconds to the bar. When the bar reaches 60 seconds, the student gets a life back, or an extra life if they still have both, and the bar starts filling again. Lives top out at 5.
+- Getting zapped costs a life but doesn't empty the life bar.
 - The score is the number of prompts answered correctly, out of 20. If a student loses both lives, the round ends and the remaining prompts count as not answered.
 - Answers are limited to 1–3 words. A longer answer gets a "too long" message and doesn't count, so students have to retype it while the fuse burns. If a prompt's accepted answers include a longer term (like "dorsal hollow nerve cord"), that prompt allows that many words. The default limit is `MAX_ANSWER_WORDS` in `R/answer_check.R`.
 - Wrong answers cost nothing. Students keep typing until they get one right, but the fuse keeps burning.
 - After each prompt, a short explanation appears. If the student was zapped, they also see example answers.
 - The results screen reviews every prompt and lists any answers that weren't accepted, so students can flag answers that should have counted.
 
-Timer length, carry-over on or off, lives, prompts per round and the start-screen subtitle are set at the top of `docs/engine.js` for the online version and `app.R` for the RStudio version.
+Timer length, life bar size, starting and maximum lives, prompts per round and the start-screen subtitle are set at the top of `docs/engine.js` for the online version and `app.R` for the RStudio version.
 
 ## The 8-bit look
 

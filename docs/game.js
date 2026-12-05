@@ -27,7 +27,7 @@
   ];
 
   var me = { name: "", avatar: "octopus" };
-  var round = { index: 0, fuse: 60, base: 60, bonus: 0, startedAt: 0, running: false, raf: null, phase: "idle" };
+  var round = { index: 0, fuse: 20, base: 20, startedAt: 0, running: false, raf: null, phase: "idle" };
   var maxLives = 2;
   var lastMax = 20;
 
@@ -226,14 +226,29 @@
     document.body.classList.add("screen-flash");
   }
 
-  function happyAnimation() {
+  function floatText(text, cls, dy, dx) {
+    var p = slotXY(0);
+    var f = el("text", { x: p.x + (dx || 0), y: p.y - (dy || 44), class: cls, "text-anchor": !dx ? "middle" : (dx > 0 ? "start" : "end") }, $("arena-svg"));
+    f.textContent = text;
+    setTimeout(function () { f.remove(); }, 1500);
+  }
+
+  function happyAnimation(oneUp) {
     var meSlot = $("me-slot");
     meSlot.classList.remove("zapped");
     restart(meSlot, "happy");
-    var p = slotXY(0);
-    var f = el("text", { x: p.x, y: p.y - 44, class: "float-points", "text-anchor": "middle" }, $("arena-svg"));
-    f.textContent = "+1";
-    setTimeout(function () { f.remove(); }, 1300);
+    floatText("+1", "float-points", -6, -40);
+    if (oneUp) {
+      setTimeout(function () { floatText("1UP!", "float-1up", -6, 40); }, 250);
+      restart($("hud-lives"), "pop");
+    }
+  }
+
+  // Life bar: saved seconds fill it; a full bar gives a life.
+  function setLifeBar(bar, barMax) {
+    var pct = Math.max(0, Math.min(100, (100 * (bar || 0)) / (barMax || 60)));
+    $("lifebar-fill").style.width = pct + "%";
+    $("hud-lifebar").textContent = Math.floor(bar || 0) + "/" + (barMax || 60) + "s";
   }
 
   // Timer -----------------------------------------------------------------
@@ -293,11 +308,7 @@
         $("hud-progress").textContent = m.index + "/" + m.total;
         setLives(m.lives, maxLives);
         setScore(m.score, m.maxScore);
-        round.bonus = m.bonus || 0;
-        var bonusEl = $("hud-bonus");
-        bonusEl.textContent = "+" + Math.round(round.bonus) + "s";
-        bonusEl.classList.toggle("has-bonus", round.bonus > 0);
-        if (round.bonus > 0) restart(bonusEl, "pop");
+        setLifeBar(m.bar, m.barMax);
         $("prompt-tag").textContent = m.phylum + " - " + m.topic;
         $("prompt-text").textContent = m.prompt;
         $("feedback").classList.add("hidden");
@@ -327,10 +338,18 @@
         stopFuse();
         round.phase = "feedback";
         setScore(m.score, lastMax);
-        happyAnimation();
+        setLives(m.lives, maxLives);
+        setLifeBar(m.bar, m.barMax);
+        happyAnimation(!!m.lifeGained);
+        var lifeMsg = "";
+        if (m.lifeGained === "back") lifeMsg = "<p class='oneup'>1UP! Your life bar filled and you got a life back.</p>";
+        else if (m.lifeGained === "extra") lifeMsg = "<p class='oneup'>1UP! Your life bar filled: extra life!</p>";
+        var barFullAtMax = m.maxedOut && !m.lifeGained && m.bar >= m.barMax;
+        if (barFullAtMax) lifeMsg = "<p class='carry'>You have the most lives allowed, so your life bar stays full.</p>";
         showFeedback("good", "CORRECT!",
           "<p><strong>" + esc(m.answer) + "</strong> in " + m.elapsed + " s.</p>" +
-          (m.carry > 0 ? "<p class='carry'>+" + Number(m.carry).toFixed(1) + " s carries over to the next prompt.</p>" : "") +
+          (m.saved > 0 && !barFullAtMax ? "<p class='carry'>+" + Number(m.saved).toFixed(1) + " s to your life bar.</p>" : "") +
+          lifeMsg +
           "<p>" + esc(m.explanation) + "</p>",
           m.last);
         break;
@@ -340,8 +359,9 @@
         round.phase = "feedback";
         setLives(m.lives, maxLives);
         zapAnimation();
+        setLifeBar(m.bar, m.barMax);
         showFeedback("bad", "ZAP! TIME'S UP",
-          (m.carry > 0 ? "<p class='carry'>You keep your " + Number(m.carry).toFixed(1) + " s of bonus time.</p>" : "") +
+          (m.bar > 0 ? "<p class='carry'>Your life bar keeps its " + Math.floor(m.bar) + " s.</p>" : "") +
           "<p>You could have said: <strong>" + arr(m.examples).map(esc).join(", ") + "</strong></p><p>" + esc(m.explanation) + "</p>",
           m.last);
         break;
@@ -368,16 +388,15 @@
     var correct = hist.filter(function (h) { return h.result === "correct"; });
     var avg = correct.length ? (correct.reduce(function (s, h) { return s + h.elapsed; }, 0) / correct.length).toFixed(1) + "s" : "-";
     $("results-title").textContent = m.survived ? "ROUND COMPLETE!" : "GAME OVER";
-    var bestFuse = hist.reduce(function (mx, h) { return Math.max(mx, Number(h.fuse) || 0); }, 0);
     $("results-summary").innerHTML =
       "<div class='stat panel'><span>" + m.score + "/" + m.maxScore + "</span>correct</div>" +
-      "<div class='stat panel'><span>" + Math.round(bestFuse) + "s</span>longest fuse</div>" +
+      "<div class='stat panel'><span>" + (m.livesEarned || 0) + "</span>lives earned</div>" +
       "<div class='stat panel'><span>" + avg + "</span>avg. answer time</div>";
 
     var rows = hist.map(function (h, i) {
       var tries = arr(h.attempts);
       var res = h.result === "correct"
-        ? "<span class='ok'>OK</span> " + esc(h.answer) + "<small>" + h.elapsed + " of " + Math.round(h.fuse) + " s</small>"
+        ? "<span class='ok'>OK</span> " + esc(h.answer) + "<small>" + h.elapsed + " s" + (h.saved > 0 ? " \u00B7 +" + Math.round(h.saved) + " s to life bar" : "") + "</small>"
         : "<span class='zap'>ZAP</span><small>e.g. " + arr(h.examples).slice(0, 3).map(esc).join(", ") + "</small>";
       var triesHtml = tries.length ? "<small class='tries'>Not accepted: " + tries.map(esc).join(", ") + "</small>" : "";
       return "<tr><td>" + (i + 1) + "</td><td><small>" + esc(h.phylum) + "</small>" + esc(h.prompt) + "</td><td>" + res + triesHtml + "</td></tr>";

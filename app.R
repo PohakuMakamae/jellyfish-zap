@@ -1,10 +1,11 @@
 # Jellyfish Zap: a marine biology study game (solo version)
 #
 # A jellyfish sits in the middle of a ring of organisms. Each prompt lights
-# a 60-second fuse. Type a correct answer before it burns out, or you get
-# zapped and lose a life. Any time left on the fuse carries over to the
-# next prompt, so fast answers build up a time bank that is never lost.
-# The score is the number of prompts answered correctly.
+# a 20-second fuse. Type a correct answer before it burns out, or you get
+# zapped and lose a life. Time left on the fuse fills a life bar; a full bar
+# gives a life back or an extra life. The score is the number of prompts
+# answered correctly. (The online version in docs/engine.js uses the same
+# rules; keep the two in step.)
 #
 # Run in RStudio: open this file and click "Run App".
 
@@ -18,9 +19,10 @@ addResourcePath("jz", "docs")
 source("R/answer_check.R")
 
 # Game settings -----------------------------------------------------------
-FUSE_SECONDS      <- 60   # base time for each prompt
-CARRY_OVER        <- TRUE # leftover time is added to the next prompt's fuse
+FUSE_SECONDS      <- 20   # time for each prompt
+LIFE_BAR_SECONDS  <- 60   # saved seconds needed to fill the life bar
 STARTING_LIVES    <- 2
+MAX_LIVES         <- 5    # the life bar can't push lives above this
 PROMPTS_PER_ROUND <- 20
 QUESTION_FILE     <- "docs/questions.csv"
 SUBTITLE          <- "Animal diversity, Porifera to Chordata: answer before the fuse burns out."
@@ -87,7 +89,7 @@ ui <- tagList(
       tags$ul(class = "rules",
         tags$li(sprintf("%d prompts. Each one gives you %d seconds.",
                         PROMPTS_PER_ROUND, FUSE_SECONDS)),
-        if (CARRY_OVER) tags$li("Answer fast: any time you have left carries over to the next prompt, and it keeps stacking. You keep it even if you get zapped."),
+        tags$li(sprintf("Answer fast: the time you have left fills your life bar. Fill it (%d seconds) to get a life back or earn an extra one. Getting zapped doesn't empty it.", LIFE_BAR_SECONDS)),
         tags$li("Answer in 1-3 words. Wrong answers don't cost anything, so keep trying until you get it, but the fuse keeps burning."),
         tags$li(sprintf("If the fuse runs out, the jellyfish zaps you. You have %d lives.", STARTING_LIVES)),
         tags$li(sprintf("Your score is how many of the %d prompts you get right.", PROMPTS_PER_ROUND))
@@ -101,8 +103,10 @@ ui <- tagList(
                  tags$span(id = "hud-progress", "1 / 10")),
         tags$div(class = "hud-item", tags$span(class = "hud-label", "Lives"),
                  tags$span(id = "hud-lives")),
-        tags$div(class = "hud-item", tags$span(class = "hud-label", "Bonus time"),
-                 tags$span(id = "hud-bonus", "+0 s")),
+        tags$div(class = "hud-item meter-wrap life-wrap",
+                 tags$span(class = "hud-label", "Life bar"),
+                 tags$div(class = "meter", tags$div(id = "lifebar-fill")),
+                 tags$span(id = "hud-lifebar", "0s")),
         tags$div(class = "hud-item meter-wrap",
                  tags$span(class = "hud-label", "Score"),
                  tags$div(class = "meter", tags$div(id = "meter-fill")),
@@ -158,7 +162,8 @@ server <- function(input, output, session) {
     state$resolved <- TRUE
     state$attempts <- character(0)
     state$history  <- list()
-    state$carry    <- 0    # seconds carried over from the last prompt
+    state$bar      <- 0    # saved seconds in the life bar
+    state$earned   <- 0L   # lives won from the life bar
     state$fuse     <- FUSE_SECONDS
   }
   reset_state()
@@ -174,21 +179,22 @@ server <- function(input, output, session) {
     state$resolved <- FALSE
     state$attempts <- character(0)
     q <- current_q()
-    state$fuse <- FUSE_SECONDS + state$carry
+    state$fuse <- FUSE_SECONDS
     send("prompt",
          index = state$idx, total = length(state$order),
          prompt = q$prompt, phylum = q$phylum, topic = q$topic,
          lives = state$lives, score = state$score,
          maxScore = length(state$order),
-         fuse = state$fuse, bonus = round(state$carry, 1), base = FUSE_SECONDS)
+         fuse = state$fuse, base = FUSE_SECONDS,
+         bar = round(state$bar, 1), barMax = LIFE_BAR_SECONDS)
   }
 
-  record <- function(result, answer = NA, elapsed = NA, carried = 0) {
+  record <- function(result, answer = NA, elapsed = NA, saved = 0) {
     q <- current_q()
     state$history[[length(state$history) + 1]] <- list(
       prompt = q$prompt, phylum = q$phylum, result = result,
       answer = answer, elapsed = elapsed,
-      fuse = round(state$fuse, 1), carried = carried,
+      fuse = round(state$fuse, 1), saved = saved,
       attempts = state$attempts, examples = example_answers(q$answers)
     )
   }
@@ -200,6 +206,7 @@ server <- function(input, output, session) {
          score = state$score,
          maxScore = length(state$order),
          survived = state$lives > 0,
+         livesEarned = state$earned,
          history = hist)
   }
 
@@ -225,10 +232,24 @@ server <- function(input, output, session) {
         if (check_answer(text, q$accepted[[1]], q$rejected[[1]], q$max_words)) {
           state$score    <- state$score + 1L
           state$resolved <- TRUE
-          state$carry    <- if (CARRY_OVER) round(state$fuse - elapsed, 1) else 0
-          record("correct", text, round(elapsed, 1), state$carry)
+          # Time left on the fuse goes into the life bar. A full bar gives a
+          # life back (or an extra life) and starts filling again.
+          saved <- round(max(0, state$fuse - elapsed), 1)
+          state$bar <- state$bar + saved
+          life_gained <- ""   # "" = none (NULL would not survive JSON)
+          while (state$bar >= LIFE_BAR_SECONDS && state$lives < MAX_LIVES) {
+            state$bar <- state$bar - LIFE_BAR_SECONDS
+            life_gained <- if (state$lives < STARTING_LIVES) "back" else "extra"
+            state$lives <- state$lives + 1L
+            state$earned <- state$earned + 1L
+          }
+          if (state$lives >= MAX_LIVES) state$bar <- min(state$bar, LIFE_BAR_SECONDS)
+          state$bar <- round(state$bar, 1)
+          record("correct", text, round(elapsed, 1), saved)
           send("correct", answer = text, elapsed = round(elapsed, 1),
-               carry = state$carry,
+               saved = saved, bar = state$bar, barMax = LIFE_BAR_SECONDS,
+               lives = state$lives, lifeGained = life_gained,
+               maxedOut = state$lives >= MAX_LIVES,
                score = state$score, explanation = q$explanation,
                last = state$idx >= length(state$order))
         } else {
@@ -242,9 +263,10 @@ server <- function(input, output, session) {
         q <- current_q()
         state$lives    <- state$lives - 1L
         state$resolved <- TRUE
-        # The bonus time is kept: the next fuse is again base time + bank.
-        record("zapped", carried = state$carry)
-        send("zapped", lives = state$lives, carry = state$carry, explanation = q$explanation,
+        # The life bar keeps what it has.
+        record("zapped")
+        send("zapped", lives = state$lives, bar = state$bar, barMax = LIFE_BAR_SECONDS,
+             explanation = q$explanation,
              examples = example_answers(q$answers),
              last = state$lives <= 0 || state$idx >= length(state$order))
       },
