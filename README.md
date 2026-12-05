@@ -40,6 +40,30 @@ Good to know:
 - Opening `docs/index.html` by double-clicking it won't load the questions, because browsers block that for files on your computer. Use the GitHub Pages address, or test questions with the RStudio version.
 - Test the address on the school Wi-Fi and on a phone before class.
 
+## Class ranking (Google Sheet)
+
+After a round, students see two pages:
+
+1. **Final score and answer review.** Score = correct answers x 100 + lives left x 50. The review table is the same as before.
+2. **Class ranking.** An arcade-style high-score list with each student's animal, nickname and score, best score per student, for today and the current question bank. It refreshes every 10 seconds, so you can project it with **TEACHER: SHOW CLASS RANKING** on the start screen.
+
+To rank the whole class, the scores need a shared place to live: a Google Sheet. Set it up once (about 5 minutes):
+
+1. Go to [sheets.new](https://sheets.new) to make a new Google Sheet. Name it something like "Jellyfish Zap scores".
+2. In the sheet, open **Extensions → Apps Script**. Delete the code in the editor, paste in everything from `scoreboard/Code.gs`, and click **Save**.
+3. Click **Deploy → New deployment**. Click the gear next to "Select type" and choose **Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then click **Deploy**.
+4. Google asks you to authorize the script. Click through and allow it. It only uses this one spreadsheet. If you see "Google hasn't verified this app", click **Advanced**, then **Go to (project name)**, because it's your own script.
+5. Copy the **Web app URL** (it ends in `/exec`).
+6. Paste it into `docs/config.js` as the `scoreboardUrl`, between the quotation marks, and push the change. Or send the URL to Claude to do it.
+
+Good to know:
+
+- **What's saved:** each finished round adds a row to the **Scores** tab (time, nickname, animal, correct answers, lives left, score, bank). No names or emails, only the nicknames students type.
+- **Clearing the ranking:** the ranking only shows today's scores, so it starts fresh each day. To clear it during class, delete the rows in the Scores tab (keep row 1).
+- **Switching banks:** when you switch question banks, also change `bankName` in `docs/config.js`, so each bank has its own ranking.
+- **School Google accounts:** some schools block "Anyone" access for scripts. If **Anyone** isn't offered in step 3, use a personal Gmail account instead.
+- **Before the Sheet is set up:** the ranking shows only scores played on the same device, with a note saying so.
+
 ## Run it in RStudio
 
 1. Unzip the folder and double-click `jellyfish-zap.Rproj` to open it in RStudio.
@@ -113,12 +137,14 @@ docs/               the online classroom version (what GitHub Pages publishes)
   index.html        page layout
   questions.csv     the live question bank, used by both versions
   engine.js         game logic, scoring and answer rules for the online version
-  game.js           pixel arena, fuse timer, animations and QR code (shared)
+  config.js         class ranking settings: Google Sheet URL, bank name, points (shared)
+  game.js           pixel arena, fuse timer, animations, QR code and end pages (shared)
   sprites.js        pixel-art organisms, jellyfish and hearts (shared)
   style.css         8-bit look and feel (shared)
   qrcode.js         QR code library (MIT license)
   fonts/            bundled pixel fonts (SIL Open Font License)
 app.R               RStudio version: game logic and page layout
+scoreboard/Code.gs  Google Apps Script for the class ranking (paste into your Sheet)
 R/answer_check.R    RStudio version: answer rules (kept identical to engine.js)
 data/questions_animal_diversity.csv  animal diversity bank (68 prompts)
 data/questions_deep_sea.csv          deep-sea bank, Lecture 26 (67 prompts)

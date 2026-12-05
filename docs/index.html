@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <!-- Online classroom version: everything runs in the browser.
        Questions come from questions.csv; settings are at the top of engine.js. -->
+  <script src="config.js"></script>
   <script src="sprites.js"></script>
   <script src="qrcode.js"></script>
   <script src="engine.js"></script>
@@ -27,6 +28,7 @@
       <div id="avatar-row"></div>
       <button id="start-btn" class="primary" type="button">PRESS START</button>
       <button id="qr-btn" class="secondary" type="button">TEACHER: SHOW CLASS QR CODE</button>
+      <button id="rank-teacher-btn" class="secondary" type="button">TEACHER: SHOW CLASS RANKING</button>
       <div id="load-error" class="hidden" role="alert"></div>
       <ul class="rules" id="rules"></ul>
     </section>
@@ -74,12 +76,33 @@
       </div>
     </div>
 
-    <!-- Results screen -->
+    <!-- End page 1: score and answer review -->
     <section id="screen-results" class="screen">
       <h2 id="results-title"></h2>
+      <div class="final-score panel">
+        <div class="final-label">FINAL SCORE</div>
+        <div id="results-score">0</div>
+        <div id="results-breakdown"></div>
+      </div>
+      <div class="end-buttons">
+        <button id="rank-btn" class="primary" type="button">CLASS RANKING &gt;</button>
+        <button id="again-btn" class="secondary" type="button">PLAY AGAIN</button>
+      </div>
       <div id="results-summary"></div>
+      <h3 class="review-title">YOUR ANSWERS</h3>
       <div id="results-table"></div>
-      <button id="again-btn" class="primary" type="button">PLAY AGAIN</button>
+    </section>
+
+    <!-- End page 2: class ranking -->
+    <section id="screen-ranking" class="screen">
+      <h2 class="rank-title">HIGH SCORES</h2>
+      <div id="rank-sub"></div>
+      <ol id="rank-list" class="panel"></ol>
+      <div id="rank-status"></div>
+      <div class="end-buttons">
+        <button id="rank-back" class="secondary" type="button">&lt; REVIEW ANSWERS</button>
+        <button id="rank-again" class="primary" type="button">PLAY AGAIN</button>
+      </div>
     </section>
   </main>
 </body>

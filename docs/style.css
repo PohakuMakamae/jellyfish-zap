@@ -258,3 +258,68 @@ button.secondary:hover { border-color: var(--line); }
 #hud-lives.pop { animation: pop 0.6s steps(3) 1; }
 .float-1up { fill: var(--gold); font-family: var(--pixel-font); font-size: 18px; animation: floatup 1.4s steps(7) forwards; }
 .oneup { color: var(--gold); font-family: var(--pixel-font); font-size: 0.7rem; line-height: 1.6; }
+
+/* Idle bounce for organisms (two-frame, 8-bit style) */
+.slot-inner { animation: idle-bounce 0.9s steps(1) infinite; animation-delay: var(--bounce-delay, 0s); }
+.avatar-pick svg { animation: idle-bounce-small 0.9s steps(1) infinite; }
+.avatar-pick:nth-child(2n) svg { animation-delay: -0.45s; }
+.avatar-pick:nth-child(3n) svg { animation-delay: -0.3s; }
+@keyframes idle-bounce { 0% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes idle-bounce-small { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* Rising bubbles behind everything */
+#app { position: relative; z-index: 1; }
+#bubbles { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+#bubbles span {
+  position: absolute; bottom: -32px; display: block; opacity: 0.55;
+  background-size: 100% 100%; image-rendering: pixelated;
+  animation-name: rise; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+#bubbles span:nth-child(3n) { animation-name: rise-wobble; }
+@keyframes rise { from { transform: translateY(0); } to { transform: translateY(-115vh); } }
+@keyframes rise-wobble {
+  0% { transform: translate(0, 0); } 25% { transform: translate(8px, -29vh); }
+  50% { transform: translate(0, -58vh); } 75% { transform: translate(-8px, -86vh); } 100% { transform: translate(0, -115vh); }
+}
+
+/* End page 1: final score */
+.final-score { text-align: center; padding: 18px 12px; margin: 8px 0 14px; }
+.final-label { font-family: var(--pixel-font); font-size: 0.6rem; color: var(--muted); letter-spacing: 2px; }
+#results-score { font-family: var(--pixel-font); font-size: clamp(2rem, 9vw, 3.2rem); color: var(--gold);
+  text-shadow: 4px 4px 0 var(--abyss); margin: 12px 0 10px; animation: text-blink 0.5s steps(2) 6; }
+#results-breakdown { color: var(--glow); font-size: 1.25rem; }
+.end-buttons { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
+.end-buttons button { flex: 1; min-width: 180px; margin-top: 0; }
+.end-buttons button.secondary { margin-top: 0; width: auto; padding: 12px; font-size: 0.7rem; }
+.review-title { font-family: var(--pixel-font); font-weight: normal; font-size: 0.8rem; color: var(--gold); margin: 18px 0 10px; }
+#results-summary .stat { min-width: 120px; }
+
+/* End page 2: arcade ranking */
+.rank-title { text-align: center; font-size: clamp(1.4rem, 6vw, 2.2rem); margin-bottom: 6px; animation: text-blink 1.6s steps(2) infinite; }
+@keyframes text-blink { 50% { opacity: 0.45; } }
+#rank-sub { text-align: center; font-family: var(--pixel-font); font-size: 0.55rem; color: var(--glow); letter-spacing: 1px; margin-bottom: 14px; }
+#rank-list { list-style: none; margin: 0; padding: 8px; max-height: 70vh; overflow-y: auto; }
+.rank-row {
+  display: grid; grid-template-columns: 3.6em 56px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 6px 8px; border-bottom: 4px solid var(--panel-dark);
+}
+.rank-row:last-child { border-bottom: 0; }
+.rank-pos, .rank-score { font-family: var(--pixel-font); font-size: 0.8rem; }
+.rank-score { color: var(--gold); text-align: right; }
+.rank-name { font-family: var(--pixel-font); font-size: 0.75rem; overflow-wrap: anywhere; }
+.rank-name small { display: block; font-family: var(--body-font); font-size: 1.05rem; color: var(--muted); margin-top: 4px; }
+.rank-av { display: flex; justify-content: center; animation: idle-bounce-small 0.9s steps(1) infinite; }
+.rank-av svg { width: 48px; height: 48px; image-rendering: pixelated; }
+.top1 .rank-pos { color: #ffd23f; }
+.top2 .rank-pos { color: #c7d0d8; }
+.top3 .rank-pos { color: #e8955a; }
+.top1 { background: rgba(255, 210, 63, 0.12); }
+.rank-row.me { outline: 4px solid var(--glow); outline-offset: -4px; animation: me-flash 1s steps(2) infinite; }
+@keyframes me-flash { 50% { background: rgba(115, 239, 247, 0.18); } }
+.rank-empty { padding: 18px; text-align: center; color: var(--muted); font-family: var(--pixel-font); font-size: 0.65rem; }
+#rank-status { text-align: center; color: var(--muted); margin: 10px 0 14px; font-size: 1.1rem; }
+@media (max-width: 480px) {
+  .rank-row { grid-template-columns: 2.8em 44px minmax(0, 1fr) auto; gap: 6px; }
+  .rank-av svg { width: 40px; height: 40px; }
+  .rank-pos, .rank-score, .rank-name { font-size: 0.6rem; }
+}

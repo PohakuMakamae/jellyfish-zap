@@ -63,6 +63,7 @@ ui <- tagList(
   tags$head(
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$link(rel = "stylesheet", href = "jz/style.css"),
+    tags$script(src = "jz/config.js"),
     tags$script(src = "jz/sprites.js"),
     tags$script(src = "jz/qrcode.js"),
     tags$script(src = "jz/game.js")
@@ -82,6 +83,7 @@ ui <- tagList(
       tags$div(id = "avatar-row"),
       tags$button(id = "start-btn", class = "primary", type = "button", "PRESS START"),
       tags$button(id = "qr-btn", class = "secondary", type = "button", "TEACHER: SHOW CLASS QR CODE"),
+      tags$button(id = "rank-teacher-btn", class = "secondary", type = "button", "TEACHER: SHOW CLASS RANKING"),
       tags$ul(class = "rules",
         tags$li(sprintf("%d prompts. Each one gives you %d seconds.",
                         PROMPTS_PER_ROUND, FUSE_SECONDS)),
@@ -136,12 +138,33 @@ ui <- tagList(
       )
     ),
 
-    # Results screen
+    # End page 1: score and answer review
     tags$section(id = "screen-results", class = "screen",
       tags$h2(id = "results-title"),
+      tags$div(class = "final-score panel",
+        tags$div(class = "final-label", "FINAL SCORE"),
+        tags$div(id = "results-score", "0"),
+        tags$div(id = "results-breakdown")
+      ),
+      tags$div(class = "end-buttons",
+        tags$button(id = "rank-btn", class = "primary", type = "button", "CLASS RANKING >"),
+        tags$button(id = "again-btn", class = "secondary", type = "button", "PLAY AGAIN")
+      ),
       tags$div(id = "results-summary"),
-      tags$div(id = "results-table"),
-      tags$button(id = "again-btn", class = "primary", type = "button", "PLAY AGAIN")
+      tags$h3(class = "review-title", "YOUR ANSWERS"),
+      tags$div(id = "results-table")
+    ),
+
+    # End page 2: class ranking
+    tags$section(id = "screen-ranking", class = "screen",
+      tags$h2(class = "rank-title", "HIGH SCORES"),
+      tags$div(id = "rank-sub"),
+      tags$ol(id = "rank-list", class = "panel"),
+      tags$div(id = "rank-status"),
+      tags$div(class = "end-buttons",
+        tags$button(id = "rank-back", class = "secondary", type = "button", "< REVIEW ANSWERS"),
+        tags$button(id = "rank-again", class = "primary", type = "button", "PLAY AGAIN")
+      )
     )
   )
 )

@@ -161,7 +161,7 @@
       var g = el("g", { class: "slot" + (i === 0 ? " me" : " npc"),
                         id: i === 0 ? "me-slot" : "slot-" + i,
                         transform: "translate(" + p.x + " " + p.y + ")" }, svg);
-      var inner = el("g", { class: "slot-inner" }, g);
+      var inner = el("g", { class: "slot-inner", style: "--bounce-delay:-" + (i * 0.13).toFixed(2) + "s" }, g);
       el("rect", { x: -38, y: -38, width: 76, height: 76, class: "slot-bg" }, inner);
       drawGrid(inner, SP.organisms[kind], -32, -32, ORG_PX);
       if (i === 0) {
@@ -387,20 +387,34 @@
     setTimeout(function () { $("next-btn").focus(); }, 50);
   }
 
+  // Final score and end pages --------------------------------------------------
+  var CFG = Object.assign({ scoreboardUrl: "", bankName: "", pointsPerCorrect: 100, pointsPerLife: 50, refreshSeconds: 10 },
+                          window.JZ_CONFIG || {});
+  var lastEntry = null, rankTimer = null, rankFrom = "start";
+
+  function finalScore(correct, lives) { return correct * CFG.pointsPerCorrect + lives * CFG.pointsPerLife; }
+  function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+
   function showResults(m) {
     var hist = arr(m.history);
     var correct = hist.filter(function (h) { return h.result === "correct"; });
+    var livesLeft = m.survived ? Number(m.lives || 0) : 0;
+    var total = finalScore(m.score, livesLeft);
     var avg = correct.length ? (correct.reduce(function (s, h) { return s + h.elapsed; }, 0) / correct.length).toFixed(1) + "s" : "-";
     $("results-title").textContent = m.survived ? "ROUND COMPLETE!" : "GAME OVER";
+    $("results-score").textContent = fmt(total);
+    $("results-breakdown").textContent = m.score + " correct x " + CFG.pointsPerCorrect + " + " +
+      livesLeft + (livesLeft === 1 ? " life" : " lives") + " left x " + CFG.pointsPerLife + " = " + fmt(total);
     $("results-summary").innerHTML =
       "<div class='stat panel'><span>" + m.score + "/" + m.maxScore + "</span>correct</div>" +
+      "<div class='stat panel'><span>" + livesLeft + "</span>lives left</div>" +
       "<div class='stat panel'><span>" + (m.livesEarned || 0) + "</span>lives earned</div>" +
       "<div class='stat panel'><span>" + avg + "</span>avg. answer time</div>";
 
     var rows = hist.map(function (h, i) {
       var tries = arr(h.attempts);
       var res = h.result === "correct"
-        ? "<span class='ok'>OK</span> " + esc(h.answer) + "<small>" + h.elapsed + " s" + (h.saved > 0 ? " \u00B7 +" + Math.round(h.saved) + " s to life bar" : "") + "</small>"
+        ? "<span class='ok'>OK</span> " + esc(h.answer) + "<small>" + h.elapsed + " s" + (h.saved > 0 ? " · +" + Math.round(h.saved) + " s to life bar" : "") + "</small>"
         : "<span class='zap'>ZAP</span><small>e.g. " + arr(h.examples).slice(0, 3).map(esc).join(", ") + "</small>";
       var triesHtml = tries.length ? "<small class='tries'>Not accepted: " + tries.map(esc).join(", ") + "</small>" : "";
       return "<tr><td>" + (i + 1) + "</td><td><small>" + esc(h.phylum) + "</small>" + esc(h.prompt) + "</td><td>" + res + triesHtml + "</td></tr>";
@@ -408,12 +422,145 @@
     $("results-table").innerHTML =
       "<table class='panel'><thead><tr><th>#</th><th>Prompt</th><th>Result</th></tr></thead><tbody>" + rows + "</tbody></table>" +
       "<p class='hint'>Think an answer under \"Not accepted\" should count? Tell your instructor so it can be added.</p>";
+
+    lastEntry = { nickname: me.name || "You", avatar: me.avatar, correct: m.score, total: m.maxScore,
+                  lives: livesLeft, score: total, bank: CFG.bankName };
+    submitScore(lastEntry);
     show("results");
-    $("again-btn").focus();
+    window.scrollTo(0, 0);
+    $("rank-btn").focus();
+  }
+
+  // Scores are saved to the class Google Sheet when one is set up in
+  // config.js, and always on this device as a backup.
+  var LOCAL_KEY = "jz_scores_v1";
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function localScores() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function saveLocal(entry) {
+    try {
+      var list = localScores().filter(function (r) { return r.date === todayStr(); });
+      list.push(Object.assign({ date: todayStr() }, entry));
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(list.slice(-200)));
+    } catch (e) { /* private browsing: nothing to keep */ }
+  }
+  function bestPerPlayer(list) {
+    var best = {};
+    list.forEach(function (r) {
+      var key = String(r.nickname).toLowerCase() + "|" + r.avatar;
+      if (!best[key] || r.score > best[key].score) best[key] = r;
+    });
+    return Object.keys(best).map(function (k) { return best[k]; })
+      .sort(function (a, b) { return b.score - a.score || b.correct - a.correct; });
+  }
+
+  var submitted = null;
+  function submitScore(entry) {
+    saveLocal(entry);
+    if (!CFG.scoreboardUrl) { submitted = Promise.resolve(false); return; }
+    submitted = fetch(CFG.scoreboardUrl, { method: "POST", redirect: "follow", body: JSON.stringify(entry) })
+      .then(function (r) { return r.ok; })
+      .catch(function () { return false; });
+  }
+
+  function fetchRanking() {
+    if (!CFG.scoreboardUrl) {
+      var mine = localScores().filter(function (r) { return r.date === todayStr() && (!CFG.bankName || r.bank === CFG.bankName); });
+      return Promise.resolve({ shared: false, scores: bestPerPlayer(mine) });
+    }
+    var url = CFG.scoreboardUrl + (CFG.scoreboardUrl.indexOf("?") < 0 ? "?" : "&") + "bank=" + encodeURIComponent(CFG.bankName || "");
+    return fetch(url, { redirect: "follow", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(d.error || "error"); return { shared: true, scores: d.scores || [] }; });
+  }
+
+  var PLACES = ["1ST", "2ND", "3RD"];
+  function renderRanking(res) {
+    var list = $("rank-list");
+    list.innerHTML = "";
+    var scores = arr(res.scores);
+    var mineKey = lastEntry ? (String(lastEntry.nickname).toLowerCase() + "|" + lastEntry.avatar) : null;
+    if (!scores.length) {
+      var empty = document.createElement("li");
+      empty.className = "rank-empty";
+      empty.textContent = "No scores yet today. Be the first!";
+      list.appendChild(empty);
+    }
+    scores.forEach(function (r, i) {
+      var li = document.createElement("li");
+      li.className = "rank-row" + (i < 3 ? " top" + (i + 1) : "") +
+        (mineKey && (String(r.nickname).toLowerCase() + "|" + r.avatar) === mineKey ? " me" : "");
+      var pos = document.createElement("span"); pos.className = "rank-pos";
+      pos.textContent = PLACES[i] || (i + 1) + "TH";
+      var av = document.createElement("span"); av.className = "rank-av";
+      var grid = SP.organisms[r.avatar] || SP.organisms.octopus;
+      av.appendChild(spriteSVG(grid, 3));
+      av.style.animationDelay = "-" + ((i % 4) * 0.22).toFixed(2) + "s";
+      var name = document.createElement("span"); name.className = "rank-name";
+      name.textContent = String(r.nickname || "?").toUpperCase();
+      var detail = document.createElement("small");
+      detail.textContent = r.correct + "/" + r.total + " · " + r.lives + (Number(r.lives) === 1 ? " life" : " lives");
+      name.appendChild(detail);
+      var sc = document.createElement("span"); sc.className = "rank-score"; sc.textContent = fmt(r.score);
+      li.appendChild(pos); li.appendChild(av); li.appendChild(name); li.appendChild(sc);
+      list.appendChild(li);
+    });
+    $("rank-status").textContent = res.shared
+      ? "Class ranking · today · updates every " + CFG.refreshSeconds + " s"
+      : "Showing scores from this device only. Your teacher can connect a class Google Sheet to rank everyone.";
+  }
+
+  function loadRanking() {
+    fetchRanking().then(renderRanking).catch(function () {
+      $("rank-status").textContent = "Couldn't reach the class ranking. Trying again...";
+    });
+  }
+
+  function showRanking(from) {
+    rankFrom = from;
+    $("rank-sub").textContent = (CFG.bankName ? CFG.bankName.toUpperCase() + " · " : "") + "TODAY";
+    $("rank-back").classList.toggle("hidden", from !== "results");
+    $("rank-again").textContent = from === "results" ? "PLAY AGAIN" : "BACK";
+    show("ranking");
+    window.scrollTo(0, 0);
+    $("rank-list").innerHTML = "<li class='rank-empty'>LOADING...</li>";
+    (submitted || Promise.resolve()).then(loadRanking);
+    clearInterval(rankTimer);
+    rankTimer = setInterval(loadRanking, Math.max(5, CFG.refreshSeconds) * 1000);
+  }
+  function leaveRanking() { clearInterval(rankTimer); rankTimer = null; }
+
+  // Background bubbles ------------------------------------------------------
+  // Small pixel bubbles drift from the bottom of the screen to the top.
+  var BUBBLE_SVG = "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'>" +
+    "<path fill='#a7f6fa' d='M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2z'/>" +
+    "<path fill='#ffffff' d='M2 2h1v1H2zM3 1h1v1H3z'/></svg>");
+  function makeBubbles() {
+    if (document.getElementById("bubbles")) return;
+    var layer = document.createElement("div");
+    layer.id = "bubbles";
+    layer.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 18; i++) {
+      var bub = document.createElement("span");
+      var size = [8, 12, 16, 16, 24][i % 5];
+      bub.style.left = (Math.random() * 100).toFixed(1) + "%";
+      bub.style.width = bub.style.height = size + "px";
+      bub.style.backgroundImage = "url(\"" + BUBBLE_SVG + "\")";
+      bub.style.animationDuration = (9 + Math.random() * 12).toFixed(1) + "s";
+      bub.style.animationDelay = "-" + (Math.random() * 20).toFixed(1) + "s";
+      layer.appendChild(bub);
+    }
+    document.body.insertBefore(layer, document.body.firstChild);
   }
 
   // Wiring ----------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", function () {
+    makeBubbles();
     // one button per organism in sprites.js
     var row = $("avatar-row");
     if (!row.children.length) {
@@ -465,6 +612,10 @@
       send("next");
     });
     $("again-btn").addEventListener("click", function () { show("start"); $("nickname").focus(); });
+    $("rank-btn").addEventListener("click", function () { showRanking("results"); });
+    $("rank-back").addEventListener("click", function () { leaveRanking(); show("results"); });
+    $("rank-again").addEventListener("click", function () { leaveRanking(); show("start"); $("nickname").focus(); });
+    if ($("rank-teacher-btn")) $("rank-teacher-btn").addEventListener("click", function () { lastEntry = null; showRanking("start"); });
 
     if ($("qr-btn")) {
       $("qr-btn").addEventListener("click", showQR);

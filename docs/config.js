@@ -1,0 +1,19 @@
+// Jellyfish Zap: class settings shared by the online and RStudio versions.
+window.JZ_CONFIG = {
+  // The web app URL from your Google Apps Script deployment (see the README,
+  // "Class ranking"). Leave it empty and the ranking only shows scores played
+  // on the same device.
+  scoreboardUrl: "",
+
+  // Shown on the ranking. Scores are ranked separately for each bank name,
+  // so change this when you switch question banks.
+  bankName: "Animal diversity",
+
+  // Final score = correct answers x pointsPerCorrect + lives left x pointsPerLife.
+  // If you change these, change the same two numbers in scoreboard/Code.gs.
+  pointsPerCorrect: 100,
+  pointsPerLife: 50,
+
+  // How often the ranking page checks for new scores (seconds).
+  refreshSeconds: 10
+};
