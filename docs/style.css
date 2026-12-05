@@ -91,15 +91,15 @@ button.primary:focus-visible { outline: 4px solid var(--gold); outline-offset: 2
 #start-btn { display: block; width: 100%; font-size: 1rem; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { background: var(--gold); } }
 
-#avatar-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#avatar-row { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
 .avatar-pick {
   aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 4px; cursor: pointer;
   background: var(--panel-dark); border: 4px solid var(--panel); border-radius: 0;
 }
-.avatar-pick svg { width: 100%; height: auto; max-width: 48px; }
+.avatar-pick svg { width: 100%; height: auto; max-width: 52px; image-rendering: pixelated; }
 .avatar-pick:hover { border-color: var(--line); }
 .avatar-pick.selected { border-color: var(--gold); background: #3b4a8a; box-shadow: 4px 4px 0 #000; }
-@media (max-width: 480px) { #avatar-row { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 560px) { #avatar-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 .rules { margin-top: 22px; padding: 14px 14px 14px 34px; line-height: 1.3; color: var(--text); }
 .rules li { margin: 4px 0; }
@@ -139,7 +139,7 @@ button.primary:focus-visible { outline: 4px solid var(--gold); outline-offset: 2
 @keyframes blink-fill { 50% { fill: var(--text); } }
 
 .slot-bg { fill: var(--panel-dark); stroke: var(--panel); stroke-width: 4; }
-.slot.npc { opacity: 0.45; }
+.slot.npc { opacity: 0.75; }
 .slot.me .slot-bg { stroke: var(--gold); fill: #3b4a8a; }
 .slot-name { fill: var(--gold); font-family: var(--pixel-font); font-size: 9px; }
 .slot-inner { transform-box: fill-box; transform-origin: center; }

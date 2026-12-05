@@ -52,13 +52,9 @@ example_answers <- function(answer_field, n = 4) {
   head(parts, n)
 }
 
-# Pixel-art organisms (drawn by docs/sprites.js, so no emoji are needed)
-avatars <- c("sponge", "worm", "snail", "octopus", "crab", "shrimp", "fish", "seastar")
-
 # UI ----------------------------------------------------------------------
-avatar_buttons <- lapply(avatars, function(nm) {
-  tags$button(type = "button", class = "avatar-pick", `data-avatar` = nm, title = nm)
-})
+# The organism picker is built by docs/game.js from the sprites in
+# docs/sprites.js, so adding an organism there adds it to the picker.
 
 # Note: no <form> or type="submit" buttons, and text boxes have no
 # type="text", so Shiny doesn't defer or bind them. game.js sends events.
@@ -83,7 +79,7 @@ ui <- tagList(
       tags$input(id = "nickname", class = "text", maxlength = "12",
                  placeholder = "e.g. Nematocyst Nat", autocomplete = "off"),
       tags$div(class = "label", "Pick your organism: ", tags$span(id = "avatar-name")),
-      tags$div(id = "avatar-row", avatar_buttons),
+      tags$div(id = "avatar-row"),
       tags$button(id = "start-btn", class = "primary", type = "button", "PRESS START"),
       tags$button(id = "qr-btn", class = "secondary", type = "button", "TEACHER: SHOW CLASS QR CODE"),
       tags$ul(class = "rules",

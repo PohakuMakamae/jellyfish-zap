@@ -15,7 +15,7 @@
   var CX = 200, CY = 192;                       // jellyfish centre
   var FUSE_BLOCKS = 32, FUSE_R = 82;
   var JELLY_PX = 6;                             // size of one jellyfish pixel
-  var ORG_PX = 4;                               // size of one organism pixel
+  var ORG_PX = 4;                               // size of one organism pixel (16x16 sprites)
 
   // Jellyfish colour by seconds left (as a share of the base time)
   var HEAT = [
@@ -129,7 +129,7 @@
   function buildArena() {
     var host = $("arena");
     host.innerHTML = "";
-    var svg = el("svg", { viewBox: "0 0 400 400", id: "arena-svg", role: "img",
+    var svg = el("svg", { viewBox: "0 -8 400 424", id: "arena-svg", role: "img",
                           "shape-rendering": "crispEdges",
                           "aria-label": "A jellyfish surrounded by a ring of organisms" }, host);
 
@@ -150,7 +150,11 @@
 
     // Organisms in the ring. Slot 0 is you; the rest are stand-ins for
     // classmates in the future multiplayer version.
+    // a random selection of the other organisms fills the ring
     var others = ORGANISMS.filter(function (k) { return k !== me.avatar; });
+    for (var s = others.length - 1; s > 0; s--) {
+      var r = Math.floor(Math.random() * (s + 1)), tmp = others[s]; others[s] = others[r]; others[r] = tmp;
+    }
     for (var i = 0; i < RING_SLOTS; i++) {
       var p = slotXY(i);
       var kind = i === 0 ? me.avatar : others[(i - 1) % others.length];
@@ -158,10 +162,10 @@
                         id: i === 0 ? "me-slot" : "slot-" + i,
                         transform: "translate(" + p.x + " " + p.y + ")" }, svg);
       var inner = el("g", { class: "slot-inner" }, g);
-      el("rect", { x: -30, y: -30, width: 60, height: 60, class: "slot-bg" }, inner);
-      drawGrid(inner, SP.organisms[kind], -24, -24, ORG_PX);
+      el("rect", { x: -38, y: -38, width: 76, height: 76, class: "slot-bg" }, inner);
+      drawGrid(inner, SP.organisms[kind], -32, -32, ORG_PX);
       if (i === 0) {
-        var lbl = el("text", { class: "slot-name", y: 46, "text-anchor": "middle" }, g);
+        var lbl = el("text", { class: "slot-name", y: 54, "text-anchor": "middle" }, g);
         lbl.textContent = (me.name || "You").toUpperCase();
       }
     }
@@ -213,9 +217,9 @@
     for (var i = 1; i < steps; i++) {
       var t = i / steps;
       var jag = (i % 2 ? 1 : -1) * (10 + Math.round(Math.random() * 10));
-      pts.push([Math.round(CX + (target.x - CX) * t + jag), Math.round(CY + 50 + (target.y - 30 - CY - 50) * t)]);
+      pts.push([Math.round(CX + (target.x - CX) * t + jag), Math.round(CY + 50 + (target.y - 38 - CY - 50) * t)]);
     }
-    pts.push([target.x, target.y - 30]);
+    pts.push([target.x, target.y - 38]);
     var bolt = $("bolt");
     bolt.setAttribute("points", pts.map(function (p) { return p.join(","); }).join(" "));
     restart(bolt, "flash");
@@ -237,9 +241,9 @@
     var meSlot = $("me-slot");
     meSlot.classList.remove("zapped");
     restart(meSlot, "happy");
-    floatText("+1", "float-points", -6, -40);
+    floatText("+1", "float-points", -6, -48);
     if (oneUp) {
-      setTimeout(function () { floatText("1UP!", "float-1up", -6, 40); }, 250);
+      setTimeout(function () { floatText("1UP!", "float-1up", -6, 48); }, 250);
       restart($("hud-lives"), "pop");
     }
   }
@@ -288,7 +292,7 @@
     var total = Math.max(start || 2, n);
     var host = $("hud-lives");
     host.innerHTML = "";
-    for (var i = 0; i < total; i++) host.appendChild(spriteSVG(i < n ? SP.heart : SP.heartEmpty, 3));
+    for (var i = 0; i < total; i++) host.appendChild(spriteSVG(i < n ? SP.heart : SP.heartEmpty, 2));
     host.setAttribute("aria-label", n + " of " + total + " lives left");
   }
   function setScore(score, maxScore) {
@@ -410,11 +414,21 @@
 
   // Wiring ----------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", function () {
+    // one button per organism in sprites.js
+    var row = $("avatar-row");
+    if (!row.children.length) {
+      ORGANISMS.forEach(function (kind) {
+        var bt = document.createElement("button");
+        bt.type = "button"; bt.className = "avatar-pick"; bt.dataset.avatar = kind;
+        bt.title = SP.names[kind] || kind;
+        row.appendChild(bt);
+      });
+    }
     var picks = document.querySelectorAll(".avatar-pick");
     picks.forEach(function (btn) {
       var kind = btn.dataset.avatar;
       btn.innerHTML = "";
-      btn.appendChild(spriteSVG(SP.organisms[kind], 4));
+      btn.appendChild(spriteSVG(SP.organisms[kind], 3));
       btn.setAttribute("aria-label", SP.names[kind] || kind);
       if (kind === me.avatar) btn.classList.add("selected");
       btn.addEventListener("click", function () {

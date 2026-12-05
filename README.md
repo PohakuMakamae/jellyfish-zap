@@ -64,7 +64,7 @@ Timer length, life bar size, starting and maximum lives, prompts per round and t
 
 All artwork is pixel art drawn in code, so it looks the same in every browser. No emoji or image files are used.
 
-- **Sprites** live in `docs/sprites.js`. Each organism (sponge, worm, snail, octopus, crab, shrimp, fish, sea star), the jellyfish and the hearts are grids of letters, where each letter is one pixel and `.` is transparent. The colours are listed in `palette` at the top. To redraw an organism, edit its grid, keeping every row the same length.
+- **Sprites** live in `docs/sprites.js`. There are 20 organisms to choose from (sponge, worm, snail, octopus, crab, shrimp, butterflyfish, sea star, owl, crocodile, seagull, moon jelly, whale shark, clownfish, pufferfish, anglerfish, sea turtle, seahorse, nudibranch and dolphin), each a 16×16 grid of letters where each letter is one pixel and `.` is transparent. The colours are listed in `palette` at the top. To redraw an organism, edit its grid, keeping every row 16 characters long. To add one, add a new grid and a name in `names`; the picker on the start screen updates by itself.
 - **Fonts** are bundled in `docs/fonts`: Press Start 2P for headings and VT323 for reading text. Both are free under the SIL Open Font License (see `docs/fonts/LICENSE.txt`) and work offline.
 - **Colours and effects** are in `docs/style.css`. The jellyfish changes colour from blue to red as the fuse burns down, and the fuse is a ring of blocks that go out one by one.
 
