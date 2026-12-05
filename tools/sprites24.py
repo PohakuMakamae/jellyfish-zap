@@ -462,30 +462,45 @@ def seaturtle():
 
 def seahorse():
     c = Canvas()
-    body = [(12, 5, 3.0), (13, 9, 2.8), (12, 13, 3.0), (11, 16, 2.6), (12, 19, 1.8), (14, 21, 1.4), (16, 20, 1.1), (16, 18, 1.0), (14.5, 17.5, 0.9)]
+    body = [(12, 5, 3.0), (13, 9, 2.8), (12.5, 13, 3.0), (11.5, 16, 2.4)]
     c.blob(body, "Z")
-    c.line(14, 6, 18.5, 7.5, "Z", 2.0)                                   # snout
+    tail = [(11.5, 16, 2.2), (11, 19, 1.6), (12, 21.5, 1.3), (14.5, 22.2, 1.1),   # down, then curling forward
+            (16.5, 21, 1.0), (16.5, 19, 0.9), (15, 18.2, 0.8)]
+    c.blob(tail, "Z")
+    c.line(14, 5, 18.5, 6.5, "Z", 2.0)                                   # snout
     c.poly([(9, 2), (11, 0.5), (12, 3)], "Z")                             # crown
-    c.poly([(9, 11), (5, 12), (9, 15)], "&")                              # dorsal fin
+    c.poly([(9, 11), (5.5, 12), (9, 15)], "&")                            # dorsal fin
     c.shade()
-    for y in range(8, 18, 2):
-        c.line(12, y, 14, y, "%", lock=True)                             # ridges
+    for y in range(7, 17, 2):
+        c.line(11.5, y, 14, y, "%", lock=True)                           # body ridges
+    for (x, y) in [(11, 19), (12, 21), (14, 22), (16, 20)]:
+        c.set(x, y, "%", lock=True)                                      # tail ridges
     c.rect(12, 4, 13, 5, "w"); c.set(13, 5, "k", lock=True)
     c.outline(); return c
 
 def nudibranch():
+    """Leaf sheep (Costasiella), a sap-sucking sacoglossan sea slug, side view facing right."""
     c = Canvas()
-    c.poly([(1, 17), (4, 13), (19, 12), (23, 15), (21, 18), (3, 19)], "I")
-    for x in range(5, 18, 3):                                             # cerata
-        c.line(x, 13, x - 1, 8 + (x % 2), "=", 1.6)
-        c.line(x + 1, 13, x + 2, 9, "+", 1.2)
-    c.line(19, 12, 20, 7, "=", 1.2); c.line(21, 13, 23, 8, "=", 1.2)       # rhinophores
+    c.ellipse(11, 19, 9.5, 2.3, "x")                                      # pale translucent foot
+    leaves = [(5.5, 11, 1.7), (8.5, 10, 1.8), (11.5, 10, 1.8), (14.5, 11, 1.7),   # back row
+              (4, 15, 1.9), (7, 14, 2.0), (10, 13.5, 2.1), (13, 14, 2.0), (16, 15, 1.8)]  # front row
+    for (cx, cy, r) in leaves:                                            # each ceras: filled leaf with a dark rim
+        c.ellipse(cx, cy, r, r * 1.25, "v")
+        for y in range(N):
+            for x in range(N):
+                d = ((x - cx) / r) ** 2 + ((y - cy) / (r * 1.25)) ** 2
+                if 0.7 < d <= 1.0:
+                    c.set(x, y, "V", lock=True)
+    c.ellipse(19.5, 16, 3, 2.7, "w")                                      # pale "sheep" face
+    c.line(18, 13.5, 17, 9, "Q", 1); c.line(21, 13.5, 22, 9, "Q", 1)     # thin rhinophores
     c.shade()
-    c.line(2, 18, 21, 18, "=", lock=True)                                 # orange rim
-    for x in range(5, 19, 4):
-        c.set(x, 15, "+", lock=True)
+    for (cx, cy, r) in leaves:
+        c.set(int(round(cx)), int(round(cy - r * 1.25 + 1)), "f", lock=True)   # yellow-white leaf tips
+        c.set(int(round(cx)), int(round(cy)), "0", lock=True)                   # blue speckle
+    c.set(17, 9, "w", lock=True); c.set(22, 9, "w", lock=True)            # white rhinophore tips
+    c.set(19, 16, "k", lock=True); c.set(21, 16, "k", lock=True)          # two black eyes
+    c.set(20, 18, "W", lock=True)                                         # little mouth
     c.outline(); return c
-
 
 def moray():
     c = Canvas()
@@ -503,51 +518,6 @@ def moray():
         c.set(x, y, ";", lock=True)                                      # mottled spots
     c.outline(); return c
 
-
-SEALION_MASK = [
-"........................",
-"...............BBB......",
-"..............BBBBB.....",
-".............BBBSEBB....",
-".............BBBEEBBM...",
-".............BBBBBBMMMN.",
-"..............BBBBBMMM..",
-"..............DBBBB.....",
-".............LBBBBD.....",
-".............LBBBBD.....",
-"............LBBBBBD.....",
-"............LBBBBBD.....",
-"...........LBBBBBBD.....",
-"..........LBBBBBBBD.....",
-".........LLBBBBBBBDD....",
-"........BBBBBBBBBBDDD...",
-"......BBBBBBBBBBBDDDDDD.",
-"....BBBBBBBBBBBBBDDDDDDD",
-"..BBBBBBBBBBBBBBBB.DDDDD",
-"DBBBBBBBBBBBBBBBB.......",
-"DDBDDDDDDDDDDDDD........",
-"DD......................",
-"........................",
-"........................",
-]
-
-
-def sealion():
-    """California sea lion, hand-drawn outline: head raised, front flipper fanned
-    forward, tail flippers behind. B body, D shadow, L pale throat, M muzzle,
-    E eye, S eye shine, N nose."""
-    c = Canvas()
-    colour = {"B": "[", "D": "]", "L": "{", "M": "}", "E": "k", "S": "w", "N": "k"}
-    for y, row in enumerate(SEALION_MASK):
-        for x, ch in enumerate(row):
-            if ch != ".":
-                c.set(x, y, colour[ch], lock=(ch != "B"))
-    c.shade()
-    c.set(13, 5, "]", lock=True); c.set(14, 5, "]", lock=True)            # small ear flap
-    for (x, y) in [(19, 6), (20, 7), (21, 6)]:
-        if c.get(x, y) != ".":
-            c.set(x, y, "]", lock=True)                                   # whisker dots
-    c.outline(); return c
 
 def seabunny():
     """Sea bunny (Jorunna parva) seen from the side, facing right."""
@@ -658,12 +628,31 @@ def ladybird():
     c.outline(); return c
 
 
+def seal():
+    """Harbor seal resting on its belly, side view facing right."""
+    c = Canvas()
+    c.poly([(4, 15), (0, 12.5), (0.5, 19.5), (4, 18)], "q")               # rear flippers
+    c.ellipse(11, 16, 8.5, 4.2, "q")                                      # plump body
+    c.ellipse(18.5, 12.5, 4, 3.6, "q")                                    # round head, slightly raised
+    c.ellipse(21.8, 13.8, 1.8, 1.3, "q")                                  # short snout
+    c.shade()
+    c.poly([(13, 18), (17, 21.5), (14.5, 21.5), (11.5, 19)], "-")         # front flipper
+    c.line(5, 19, 16, 19.5, "~", lock=True)                               # pale belly
+    for (x, y) in [(6, 14), (9, 13), (12, 14), (8, 16), (14, 13), (11, 17), (16, 15), (5, 16)]:
+        c.set(x, y, "-", lock=True)                                       # spots
+    c.rect(19, 11, 20, 12, "k"); c.set(19, 11, "w", lock=True)            # big dark eye
+    c.locked.update({(20, 11), (19, 12), (20, 12)})
+    c.set(23, 13, "k", lock=True)                                         # nose
+    c.set(21, 15, "-", lock=True); c.set(22, 15, "-", lock=True)          # whisker dots
+    c.outline(); return c
+
+
 BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", octopus), ("crab", crab),
             ("shrimp", shrimp), ("fish", butterflyfish), ("seastar", seastar), ("owl", owl),
             ("seabunny", seabunny), ("seagull", seagull), ("jellyfish", moonjelly),
             ("whaleshark", whaleshark), ("clownfish", clownfish), ("pufferfish", pufferfish),
             ("anglerfish", anglerfish), ("seaturtle", seaturtle), ("seahorse", seahorse),
-            ("nudibranch", nudibranch), ("sealion", sealion),
+            ("leafslug", nudibranch), ("seal", seal),
             ("seapig", seapig), ("fruitbat", fruitbat), ("kangaroo", kangaroo), ("penguin", penguin), ("ladybird", ladybird)]
 
 NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octopus",
@@ -671,7 +660,7 @@ NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octop
          "owl": "owl", "seabunny": "sea bunny", "seagull": "seagull", "jellyfish": "moon jelly",
          "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
          "anglerfish": "anglerfish", "seaturtle": "tortoise", "seahorse": "seahorse",
-         "nudibranch": "nudibranch", "sealion": "sea lion",
+         "leafslug": "leaf sheep slug", "seal": "seal",
          "seapig": "sea pig", "fruitbat": "fruit bat", "kangaroo": "kangaroo", "penguin": "penguin", "ladybird": "ladybird beetle"}
 
 
