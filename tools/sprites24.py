@@ -547,19 +547,107 @@ def seabunny():
         c.set(x, y, "G", lock=True)                                       # tiny dark specks
     c.outline(); return c
 
+def seapig():
+    """Sea pig (Scotoplanes), a deep-sea sea cucumber, side view facing right."""
+    c = Canvas()
+    for x in (5, 8, 11, 14, 17):
+        c.line(x, 15, x - 0.5, 19.5, "j", 1.8)                            # tube-foot legs
+    c.line(17, 9, 18, 3.5, "j", 1.6); c.line(19.5, 10, 21.5, 5, "j", 1.6)  # papillae ("antennae")
+    c.ellipse(12, 12.5, 10, 5, "j")                                       # plump body
+    c.ellipse(20.5, 13, 2.4, 2.6, "j")                                    # rounded front
+    c.shade()
+    for (x, y) in [(6, 10), (10, 9), (14, 10), (8, 13), (12, 12), (16, 13)]:
+        c.set(x, y, "9", lock=True)                                       # translucent shine
+    c.set(21, 12, "z", lock=True); c.set(22, 14, "z", lock=True)          # mouth tentacle hints
+    c.outline(); return c
+
+
+def fruitbat():
+    """Fruit bat (flying fox), wings spread, front view."""
+    c = Canvas()
+    c.poly([(11, 9), (1, 4), (0, 12), (3, 11), (4, 16), (7, 13), (9, 17), (11, 15)], "]")   # left wing (dark)
+    c.poly([(13, 9), (23, 4), (24, 12), (21, 11), (20, 16), (17, 13), (15, 17), (13, 15)], "]")  # right wing
+    c.ellipse(12, 13, 3, 5, "u")                                          # body
+    c.ellipse(12, 6.5, 2.8, 2.6, "u")                                     # head
+    c.poly([(9.5, 5), (9.5, 1.5), (11.5, 4.5)], "u"); c.poly([(14.5, 5), (14.5, 1.5), (12.5, 4.5)], "u")  # ears
+    c.shade()
+    for (a, b) in [((10, 9), (1, 5)), ((10, 10), (3, 11)), ((10, 11), (7, 13)),
+                   ((14, 9), (23, 5)), ((14, 10), (21, 11)), ((14, 11), (17, 13))]:
+        c.line(a[0], a[1], b[0], b[1], "{", lock=True)                    # wing bones (lighter)
+    c.set(11, 6, "k", lock=True); c.set(13, 6, "k", lock=True)            # eyes
+    c.set(12, 8, "U", lock=True)                                          # snout
+    c.set(11, 18, "U", lock=True); c.set(13, 18, "U", lock=True)          # feet
+    c.outline(); return c
+
+
+def kangaroo():
+    """Kangaroo standing, side view facing right."""
+    c = Canvas()
+    c.blob([(10, 18, 1.4), (5, 20, 1.2), (1, 21, 0.9)], "b")              # long tail
+    c.ellipse(11, 15.5, 4, 4.5, "b")                                      # haunch
+    c.blob([(11.5, 13, 3.2), (14, 8.5, 2.2)], "b")                        # body and chest
+    c.ellipse(16, 5.5, 2.6, 2.1, "b")                                     # head
+    c.ellipse(18.6, 6.4, 1.8, 1.2, "b")                                   # muzzle
+    c.poly([(14, 4), (13.5, 0.5), (15.5, 3.5)], "b")                      # ears
+    c.poly([(15.5, 4), (16, 0.5), (17, 3.8)], "b")
+    c.line(15, 10, 17, 12.5, "b", 1.1)                                    # small arm
+    c.poly([(9, 18), (14, 21.5), (18, 21.5), (18, 22.5), (9, 22.5)], "b") # big hind foot
+    c.shade()
+    c.blob([(13, 10, 1.2), (12.5, 15, 1.4)], "n")                         # pale belly
+    c.set(16, 5, "k", lock=True); c.set(20, 6, "k", lock=True)            # eye, nose
+    c.set(14, 2, "B", lock=True); c.set(16, 2, "B", lock=True)            # inner ears
+    c.outline(); return c
+
+
+def penguin():
+    """Penguin standing, three-quarter side view facing right."""
+    c = Canvas()
+    c.ellipse(11.5, 14, 6.5, 8, "E")                                      # body
+    c.ellipse(13, 5.5, 3.6, 3.4, "E")                                     # head
+    c.poly([(6, 11), (3, 18), (6.5, 17)], "E")                            # flipper
+    c.poly([(16, 5), (20.5, 6.2), (16, 7)], "O")                          # beak
+    c.shade()
+    c.ellipse(13.5, 15, 4, 6.4, "w")                                      # white belly
+    c.ellipse(15, 8.5, 1.8, 1.6, "f")                                     # yellow neck patch
+    c.set(14, 4, "w", lock=True); c.set(15, 4, "k", lock=True)            # eye
+    for (x0, x1) in [(8, 11), (13, 16)]:
+        c.rect(x0, 21, x1, 22, "O")                                       # orange feet
+    c.outline(); return c
+
+
+def ladybird():
+    """Ladybird beetle seen from above."""
+    c = Canvas()
+    for (x0, y0, x1, y1) in [(7, 9, 3, 7), (6, 13, 2, 13), (7, 17, 3, 20), (17, 9, 21, 7), (18, 13, 22, 13), (17, 17, 21, 20)]:
+        c.line(x0, y0, x1, y1, "k", 1, lock=True)                         # legs
+    c.line(10, 4, 8, 1, "k", lock=True); c.line(14, 4, 16, 1, "k", lock=True)   # antennae
+    c.ellipse(12, 5.5, 3.6, 2.6, "Q")                                     # head
+    c.ellipse(12, 14, 8, 8.5, "r")                                        # red wing cases
+    c.shade()
+    c.line(12, 7, 12, 22, "k", lock=True)                                 # split between wing cases
+    c.rect(9, 6, 15, 7, "Q")                                              # pronotum
+    c.set(10, 5, "w", lock=True); c.set(14, 5, "w", lock=True)            # white head spots
+    for (x, y) in [(8, 10), (15, 10), (6, 15), (17, 15), (9, 18), (14, 18)]:
+        c.rect(x, y, x + 1, y + 1, "k")                                   # round 2x2 black spots
+    c.set(8, 9, "4", lock=True); c.set(15, 9, "4", lock=True)             # shine
+    c.outline(); return c
+
+
 BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", octopus), ("crab", crab),
             ("shrimp", shrimp), ("fish", butterflyfish), ("seastar", seastar), ("owl", owl),
             ("seabunny", seabunny), ("seagull", seagull), ("jellyfish", moonjelly),
             ("whaleshark", whaleshark), ("clownfish", clownfish), ("pufferfish", pufferfish),
             ("anglerfish", anglerfish), ("seaturtle", seaturtle), ("seahorse", seahorse),
-            ("nudibranch", nudibranch), ("sealion", sealion)]
+            ("nudibranch", nudibranch), ("sealion", sealion),
+            ("seapig", seapig), ("fruitbat", fruitbat), ("kangaroo", kangaroo), ("penguin", penguin), ("ladybird", ladybird)]
 
 NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octopus",
          "crab": "crab", "shrimp": "shrimp", "fish": "butterflyfish", "seastar": "sea star",
          "owl": "owl", "seabunny": "sea bunny", "seagull": "seagull", "jellyfish": "moon jelly",
          "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
          "anglerfish": "anglerfish", "seaturtle": "tortoise", "seahorse": "seahorse",
-         "nudibranch": "nudibranch", "sealion": "sea lion"}
+         "nudibranch": "nudibranch", "sealion": "sea lion",
+         "seapig": "sea pig", "fruitbat": "fruit bat", "kangaroo": "kangaroo", "penguin": "penguin", "ladybird": "ladybird beetle"}
 
 
 def render(grid, scale):
