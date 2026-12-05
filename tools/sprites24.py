@@ -51,6 +51,8 @@ PAL = {
     # dolphin (unused) and moray eel
     "q": "#8ea9c4", "-": "#5f7d9c", "~": "#d6e3ee",
     "?": "#7fa83a", ";": "#4a6b1e", ":": "#c2df78",
+    # California sea lion
+    "[": "#9b6b45", "]": "#5e3d24", "{": "#c99a6e", "}": "#d9b48a",
     # shared accents
     "X": "#ef3e36",
 }
@@ -61,7 +63,7 @@ SHADES = {
     "r": ("R", "4"), "s": ("S", "5"), "f": ("F", "6"), "t": ("T", "7"), "u": ("U", None),
     "v": ("V", None), "j": ("J", "9"), "d": ("D", "0"), "O": ("!", "@"), "a": ("A", "#"),
     "E": ("e", "$"), "h": ("H", "i"), "c": ("C", None), "Z": ("%", "&"), "I": ("*", "+"),
-    "q": ("-", "~"), "?": (";", ":"), "g": ("G", "w"), "w": ("W", None),
+    "q": ("-", "~"), "?": (";", ":"), "[": ("]", "{"), "g": ("G", "w"), "w": ("W", None),
 }
 
 
@@ -493,19 +495,60 @@ def moray():
         c.set(x, y, ";", lock=True)                                      # mottled spots
     c.outline(); return c
 
+
+def sealion():
+    c = Canvas()
+    c.ellipse(11, 22.4, 10.5, 1.6, "g")                                   # rock
+    c.ellipse(9, 17.5, 7, 4.2, "[")                                       # heavy lower body
+    c.blob([(10, 16, 4.4), (13, 12.5, 3.4), (15, 9.5, 2.4)], "[")         # chest and neck
+    c.ellipse(17, 6, 3.4, 2.9, "[")                                       # head
+    c.ellipse(21, 7.2, 2.2, 1.4, "[")                                     # pointed snout
+    c.poly([(3, 17), (0, 21.5), (4.5, 21)], "[")                          # rear flippers
+    c.shade()
+    c.poly([(12.5, 15), (17.5, 21.5), (12, 21.5)], "]")                   # front flipper (darker)
+    c.ellipse(21, 7.6, 1.6, 0.9, "}")                                     # pale muzzle
+    for (x, y) in [(13, 12), (12, 14), (14, 10)]:
+        c.set(x, y, "{", lock=True)                                       # chest highlight
+    for x in range(14, 16):                                               # jaw line under the head
+        c.set(x, 9, "]", lock=True)
+    c.set(17, 5, "k", lock=True); c.set(18, 5, "w", lock=True)            # eye + shine
+    c.set(23, 7, "k", lock=True)                                          # nose
+    c.set(15, 4, "]", lock=True); c.set(15, 5, "]", lock=True)            # small ear flap
+    c.outline(); return c
+
+def seabunny():
+    c = Canvas()
+    c.blob([(8.5, 11, 1.9), (7, 4.5, 1.7)], "w")                          # left rhinophore ("ear")
+    c.blob([(15.5, 11, 1.9), (17, 4.5, 1.7)], "w")                        # right rhinophore
+    c.ellipse(12, 15.5, 8.5, 6, "w")                                      # round fluffy body
+    for k in range(14):                                                   # even fuzzy bumps around the edge
+        ang = 2 * math.pi * k / 14
+        c.ellipse(12 + 8.6 * math.cos(ang), 15.5 + 6.1 * math.sin(ang), 1.0, 1.0, "w")
+    c.ellipse(19, 10.5, 1.8, 1.6, "w")                                    # gill tuft
+    c.shade()
+    for y in range(N):                                                    # black-tipped ears
+        for x in range(N):
+            if y <= 4 and c.get(x, y) in ("w", "W"):
+                c.set(x, y, "k", lock=True)
+    for (x, y) in [(7, 14), (11, 13), (15, 14), (9, 17), (13, 18), (17, 17), (6, 16), (18, 14), (12, 16), (19, 10)]:
+        c.set(x, y, "y", lock=True)                                       # pale yellow speckles
+    for (x, y) in [(10, 15), (14, 16), (8, 19), (16, 19), (12, 11)]:
+        c.set(x, y, "G", lock=True)                                       # tiny dark specks
+    c.outline(); return c
+
 BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", octopus), ("crab", crab),
             ("shrimp", shrimp), ("fish", butterflyfish), ("seastar", seastar), ("owl", owl),
-            ("crocodile", crocodile), ("seagull", seagull), ("jellyfish", moonjelly),
+            ("seabunny", seabunny), ("seagull", seagull), ("jellyfish", moonjelly),
             ("whaleshark", whaleshark), ("clownfish", clownfish), ("pufferfish", pufferfish),
             ("anglerfish", anglerfish), ("seaturtle", seaturtle), ("seahorse", seahorse),
-            ("nudibranch", nudibranch), ("moray", moray)]
+            ("nudibranch", nudibranch), ("sealion", sealion)]
 
 NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octopus",
          "crab": "crab", "shrimp": "shrimp", "fish": "butterflyfish", "seastar": "sea star",
-         "owl": "owl", "crocodile": "crocodile", "seagull": "seagull", "jellyfish": "moon jelly",
+         "owl": "owl", "seabunny": "sea bunny", "seagull": "seagull", "jellyfish": "moon jelly",
          "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
          "anglerfish": "anglerfish", "seaturtle": "sea turtle", "seahorse": "seahorse",
-         "nudibranch": "nudibranch", "moray": "moray eel"}
+         "nudibranch": "nudibranch", "sealion": "sea lion"}
 
 
 def render(grid, scale):
