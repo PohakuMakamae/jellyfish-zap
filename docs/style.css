@@ -323,3 +323,13 @@ button.secondary:hover { border-color: var(--line); }
   .rank-av svg { width: 40px; height: 40px; }
   .rank-pos, .rank-score, .rank-name { font-size: 0.6rem; }
 }
+
+/* Sound buttons */
+#sound-controls { position: fixed; right: 10px; bottom: 10px; z-index: 20; display: flex; gap: 6px; }
+#sound-controls button {
+  font-family: var(--pixel-font); font-size: 0.5rem; letter-spacing: 1px; padding: 8px 10px; cursor: pointer;
+  color: var(--abyss); background: var(--glow); border: 3px solid var(--abyss); border-radius: 0; box-shadow: 3px 3px 0 #000;
+}
+#sound-controls button.off { color: var(--muted); background: var(--panel-dark); }
+#sound-controls button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+#app { padding-bottom: 64px; }

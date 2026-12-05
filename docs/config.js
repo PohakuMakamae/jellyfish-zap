@@ -15,5 +15,11 @@ window.JZ_CONFIG = {
   pointsPerLife: 50,
 
   // How often the ranking page checks for new scores (seconds).
-  refreshSeconds: 10
+  refreshSeconds: 10,
+
+  // Sound. Each player can switch music and sound effects on or off with
+  // the buttons in the corner; these are the settings before they choose.
+  musicOnByDefault: false,
+  sfxOnByDefault: true,
+  volume: 0.5            // 0 (silent) to 1 (full)
 };

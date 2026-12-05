@@ -66,6 +66,7 @@ ui <- tagList(
     tags$script(src = "jz/config.js"),
     tags$script(src = "jz/sprites.js"),
     tags$script(src = "jz/qrcode.js"),
+    tags$script(src = "jz/audio.js"),
     tags$script(src = "jz/game.js")
   ),
   tags$main(id = "app",

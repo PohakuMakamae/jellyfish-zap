@@ -92,6 +92,16 @@ All artwork is pixel art drawn in code, so it looks the same in every browser. N
 - **Fonts** are bundled in `docs/fonts`: Press Start 2P for headings and VT323 for reading text. Both are free under the SIL Open Font License (see `docs/fonts/LICENSE.txt`) and work offline.
 - **Colours and effects** are in `docs/style.css`. The jellyfish changes colour from blue to red as the fuse burns down, and the fuse is a ring of blocks that go out one by one.
 
+## Music and sound effects
+
+The game makes its own chiptune music and sound effects in code (`docs/audio.js`), with no audio files:
+
+- **Music:** three original looping tracks, one each for the home screen, the play screen (it speeds up when the fuse is nearly out) and the score and ranking pages.
+- **Sound effects:** a rising chime for a correct answer, a low "nope" for a wrong one, and a crackling buzz for the zap.
+- **On/off buttons:** **MUSIC** and **SFX** sit in the bottom-right corner of every screen. Each student's choice is remembered on their device.
+- **Defaults:** music starts off and effects start on, so a classroom doesn't start with 30 phones playing music at once. Change `musicOnByDefault`, `sfxOnByDefault` or `volume` in `docs/config.js`.
+- Browsers only allow sound after a tap, so sound starts when a student first taps something, such as PRESS START.
+
 ## Editing the questions
 
 Both versions read `docs/questions.csv`, which opens in Excel or Google Sheets. Each row is one prompt:
@@ -137,7 +147,8 @@ docs/               the online classroom version (what GitHub Pages publishes)
   index.html        page layout
   questions.csv     the live question bank, used by both versions
   engine.js         game logic, scoring and answer rules for the online version
-  config.js         class ranking settings: Google Sheet URL, bank name, points (shared)
+  config.js         settings: Google Sheet URL, bank name, points, sound defaults (shared)
+  audio.js          chiptune music and sound effects (shared)
   game.js           pixel arena, fuse timer, animations, QR code and end pages (shared)
   sprites.js        pixel-art organisms, jellyfish and hearts (shared)
   style.css         8-bit look and feel (shared)

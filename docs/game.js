@@ -73,9 +73,14 @@
     $("qr-close").focus();
   }
   function hideQR() { $("qr-overlay").classList.add("hidden"); $("qr-btn").focus(); }
+  // Sound (audio.js): one helper so the game works without it too.
+  function snd(fn, arg) { if (window.JZ_AUDIO) window.JZ_AUDIO[fn](arg); }
+  var TRACK_FOR = { start: "home", game: "play", results: "score", ranking: "score" };
+
   function show(screen) {
     document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
     $("screen-" + screen).classList.add("active");
+    snd("music", TRACK_FOR[screen] || "home");
   }
   function el(tag, attrs, parent) {
     var n = document.createElementNS(SVGNS, tag);
@@ -266,6 +271,7 @@
   }
   function elapsed() { return (performance.now() - round.startedAt) / 1000; }
   function stopFuse() {
+    snd("setUrgent", false);
     round.running = false;
     if (round.raf) cancelAnimationFrame(round.raf);
   }
@@ -277,6 +283,7 @@
     setFuseBlocks(frac);
     $("countdown").textContent = left >= 10 ? Math.ceil(left) + "s" : left.toFixed(1) + "s";
     $("countdown").classList.toggle("urgent", heat <= 0.25);
+    snd("setUrgent", heat <= 0.25);
     setJellyHeat(heat);
     if (left <= 0) {
       stopFuse();
@@ -333,6 +340,7 @@
         // falls through to the wrong-answer shake
       case "wrong":
         if (m.type === "wrong") $("answer-hint").classList.add("hidden");
+        snd("sfx", "wrong");
         var b = $("answer");
         restart(b, "wrong");
         b.select();
@@ -346,6 +354,7 @@
         setLives(m.lives, maxLives);
         setLifeBar(m.bar, m.barMax);
         happyAnimation(!!m.lifeGained);
+        snd("sfx", "correct");
         var lifeMsg = "";
         if (m.lifeGained === "back") lifeMsg = "<p class='oneup'>1UP! Your life bar filled and you got a life back.</p>";
         else if (m.lifeGained === "extra") lifeMsg = "<p class='oneup'>1UP! Your life bar filled: extra life!</p>";
@@ -364,6 +373,7 @@
         round.phase = "feedback";
         setLives(m.lives, maxLives);
         zapAnimation();
+        snd("sfx", "zap");
         setLifeBar(m.bar, m.barMax);
         showFeedback("bad", "ZAP! TIME'S UP",
           (m.bar > 0 ? "<p class='carry'>Your life bar keeps its " + Math.floor(m.bar) + " s.</p>" : "") +
