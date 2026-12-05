@@ -53,6 +53,8 @@ PAL = {
     "?": "#7fa83a", ";": "#4a6b1e", ":": "#c2df78",
     # California sea lion
     "[": "#9b6b45", "]": "#5e3d24", "{": "#c99a6e", "}": "#d9b48a",
+    # tortoise shell
+    "|": "#b8873f", ",": "#6e4a1c", "/": "#e0b56a",
     # shared accents
     "X": "#ef3e36",
 }
@@ -63,7 +65,7 @@ SHADES = {
     "r": ("R", "4"), "s": ("S", "5"), "f": ("F", "6"), "t": ("T", "7"), "u": ("U", None),
     "v": ("V", None), "j": ("J", "9"), "d": ("D", "0"), "O": ("!", "@"), "a": ("A", "#"),
     "E": ("e", "$"), "h": ("H", "i"), "c": ("C", None), "Z": ("%", "&"), "I": ("*", "+"),
-    "q": ("-", "~"), "?": (";", ":"), "[": ("]", "{"), "g": ("G", "w"), "w": ("W", None),
+    "q": ("-", "~"), "?": (";", ":"), "[": ("]", "{"), "|": (",", "/"), "g": ("G", "w"), "w": ("W", None),
 }
 
 
@@ -438,18 +440,24 @@ def anglerfish():
 
 
 def seaturtle():
+    """Tortoise seen from the side, facing right (keeps the old 'seaturtle' slot's place)."""
     c = Canvas()
-    c.blob([(9, 7, 2.6), (5, 3, 1.6)], "c"); c.blob([(14, 7, 2.6), (18, 3, 1.6)], "c")     # front flippers
-    c.blob([(8, 17, 2.0), (5, 20, 1.4)], "c"); c.blob([(15, 17, 2.0), (18, 20, 1.4)], "c") # back flippers
-    c.ellipse(20, 12, 3, 2.6, "c")                                       # head
-    c.ellipse(11.5, 12, 8, 6.5, "h")                                     # shell
+    c.blob([(16, 14, 1.8), (19, 12.5, 1.9)], "c")                         # neck
+    c.ellipse(21, 12, 2.4, 2.1, "c")                                      # head
+    c.poly([(3, 15), (1, 17), (4, 16.5)], "c")                            # tail
+    c.ellipse(11, 16, 8, 10, "|")                                         # tall domed shell...
+    c.rect(0, 16, N - 1, N - 1, ".")                                      # ...cut flat at the bottom
+    c.rect(5, 16, 7, 19, "c"); c.rect(14, 16, 16, 19, "c")               # stumpy legs
     c.shade()
-    for (a, b) in [((8, 9), (15, 9)), ((8, 15), (15, 15)), ((11.5, 6), (11.5, 18)), ((8, 9), (5, 12)), ((15, 9), (18, 12)),
-                   ((8, 15), (5, 12)), ((15, 15), (18, 12))]:
-        c.line(a[0], a[1], b[0], b[1], "H", lock=True)
-    c.set(21, 11, "k", lock=True)
-    for (x, y) in [(6, 4), (17, 4), (6, 19), (17, 19), (20, 13)]:
-        c.set(x, y, "C", lock=True)
+    c.line(3, 15, 19, 15, ",", lock=True)                                 # shell rim
+    for (a, b) in [((8, 7), (8, 15)), ((14, 7), (14, 15)), ((4, 11), (18, 11)), ((8, 7), (14, 7))]:
+        c.line(a[0], a[1], b[0], b[1], ",", lock=True)                    # plates
+    for (x, y) in [(11, 8), (10, 9), (6, 9), (16, 9), (11, 13), (6, 13), (16, 13)]:
+        c.set(x, y, "/", lock=True)                                       # plate highlights
+    for x in (5, 7, 14, 16):
+        c.set(x, 19, "C", lock=True)                                      # toes
+    c.set(22, 11, "k", lock=True)                                         # eye
+    c.set(23, 13, "C", lock=True)                                         # mouth
     c.outline(); return c
 
 def seahorse():
@@ -517,22 +525,25 @@ def sealion():
     c.outline(); return c
 
 def seabunny():
+    """Sea bunny (Jorunna parva) seen from the side, facing right."""
     c = Canvas()
-    c.blob([(8.5, 11, 1.9), (7, 4.5, 1.7)], "w")                          # left rhinophore ("ear")
-    c.blob([(15.5, 11, 1.9), (17, 4.5, 1.7)], "w")                        # right rhinophore
-    c.ellipse(12, 15.5, 8.5, 6, "w")                                      # round fluffy body
-    for k in range(14):                                                   # even fuzzy bumps around the edge
-        ang = 2 * math.pi * k / 14
-        c.ellipse(12 + 8.6 * math.cos(ang), 15.5 + 6.1 * math.sin(ang), 1.0, 1.0, "w")
-    c.ellipse(19, 10.5, 1.8, 1.6, "w")                                    # gill tuft
+    c.ellipse(12, 16, 10.5, 4.4, "w")                                     # long, low body
+    for k in range(9):                                                    # fuzzy bumps along the top
+        c.ellipse(3.5 + k * 2.1, 12 + abs(k - 4) * 0.3, 1.0, 1.0, "w")
+    c.line(16, 12, 15.5, 6, "w", 1.8)                                     # rhinophore behind
+    c.line(20, 12, 20.5, 6, "w", 1.8)                                     # rhinophore in front
+    for (x1, y1) in [(3, 8), (6, 6), (9, 6), (12, 8)]:                    # gill plume: separate branches
+        c.line(7.5, 12, x1, y1, "w", 1)
     c.shade()
-    for y in range(N):                                                    # black-tipped ears
-        for x in range(N):
-            if y <= 4 and c.get(x, y) in ("w", "W"):
+    for y in range(N):                                                    # black tips on the rhinophores
+        for x in range(14, 23):
+            if y <= 7 and c.get(x, y) in ("w", "W"):
                 c.set(x, y, "k", lock=True)
-    for (x, y) in [(7, 14), (11, 13), (15, 14), (9, 17), (13, 18), (17, 17), (6, 16), (18, 14), (12, 16), (19, 10)]:
+    for (x, y) in [(3, 8), (6, 6), (9, 6), (12, 8), (4, 8), (6, 7), (9, 7), (11, 8)]:
+        c.set(x, y, "G", lock=True)                                       # dark-tipped gill branches
+    for (x, y) in [(5, 15), (9, 14), (13, 15), (17, 15), (7, 18), (11, 18), (15, 18), (19, 16), (21, 14)]:
         c.set(x, y, "y", lock=True)                                       # pale yellow speckles
-    for (x, y) in [(10, 15), (14, 16), (8, 19), (16, 19), (12, 11)]:
+    for (x, y) in [(8, 16), (12, 17), (16, 17), (4, 17), (20, 18)]:
         c.set(x, y, "G", lock=True)                                       # tiny dark specks
     c.outline(); return c
 
@@ -547,7 +558,7 @@ NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octop
          "crab": "crab", "shrimp": "shrimp", "fish": "butterflyfish", "seastar": "sea star",
          "owl": "owl", "seabunny": "sea bunny", "seagull": "seagull", "jellyfish": "moon jelly",
          "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
-         "anglerfish": "anglerfish", "seaturtle": "sea turtle", "seahorse": "seahorse",
+         "anglerfish": "anglerfish", "seaturtle": "tortoise", "seahorse": "seahorse",
          "nudibranch": "nudibranch", "sealion": "sea lion"}
 
 
