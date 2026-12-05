@@ -504,24 +504,49 @@ def moray():
     c.outline(); return c
 
 
+SEALION_MASK = [
+"........................",
+"...............BBB......",
+"..............BBBBB.....",
+".............BBBSEBB....",
+".............BBBEEBBM...",
+".............BBBBBBMMMN.",
+"..............BBBBBMMM..",
+"..............DBBBB.....",
+".............LBBBBD.....",
+".............LBBBBD.....",
+"............LBBBBBD.....",
+"............LBBBBBD.....",
+"...........LBBBBBBD.....",
+"..........LBBBBBBBD.....",
+".........LLBBBBBBBDD....",
+"........BBBBBBBBBBDDD...",
+"......BBBBBBBBBBBDDDDDD.",
+"....BBBBBBBBBBBBBDDDDDDD",
+"..BBBBBBBBBBBBBBBB.DDDDD",
+"DBBBBBBBBBBBBBBBB.......",
+"DDBDDDDDDDDDDDDD........",
+"DD......................",
+"........................",
+"........................",
+]
+
+
 def sealion():
+    """California sea lion, hand-drawn outline: head raised, front flipper fanned
+    forward, tail flippers behind. B body, D shadow, L pale throat, M muzzle,
+    E eye, S eye shine, N nose."""
     c = Canvas()
-    c.ellipse(11, 22.4, 10.5, 1.6, "g")                                   # rock
-    c.ellipse(9, 17.5, 7, 4.2, "[")                                       # heavy lower body
-    c.blob([(10, 16, 4.4), (13, 12.5, 3.4), (15, 9.5, 2.4)], "[")         # chest and neck
-    c.ellipse(17, 6, 3.4, 2.9, "[")                                       # head
-    c.ellipse(21, 7.2, 2.2, 1.4, "[")                                     # pointed snout
-    c.poly([(3, 17), (0, 21.5), (4.5, 21)], "[")                          # rear flippers
+    colour = {"B": "[", "D": "]", "L": "{", "M": "}", "E": "k", "S": "w", "N": "k"}
+    for y, row in enumerate(SEALION_MASK):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                c.set(x, y, colour[ch], lock=(ch != "B"))
     c.shade()
-    c.poly([(12.5, 15), (17.5, 21.5), (12, 21.5)], "]")                   # front flipper (darker)
-    c.ellipse(21, 7.6, 1.6, 0.9, "}")                                     # pale muzzle
-    for (x, y) in [(13, 12), (12, 14), (14, 10)]:
-        c.set(x, y, "{", lock=True)                                       # chest highlight
-    for x in range(14, 16):                                               # jaw line under the head
-        c.set(x, 9, "]", lock=True)
-    c.set(17, 5, "k", lock=True); c.set(18, 5, "w", lock=True)            # eye + shine
-    c.set(23, 7, "k", lock=True)                                          # nose
-    c.set(15, 4, "]", lock=True); c.set(15, 5, "]", lock=True)            # small ear flap
+    c.set(13, 5, "]", lock=True); c.set(14, 5, "]", lock=True)            # small ear flap
+    for (x, y) in [(19, 6), (20, 7), (21, 6)]:
+        if c.get(x, y) != ".":
+            c.set(x, y, "]", lock=True)                                   # whisker dots
     c.outline(); return c
 
 def seabunny():
