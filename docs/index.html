@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jellyfish Zap</title>
+  <meta name="description" content="A pixel-art study game for marine biology.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Online classroom version: everything runs in the browser.
+       Questions come from questions.csv; settings are at the top of engine.js. -->
+  <script src="sprites.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</head>
+<body>
+  <main id="app">
+
+    <!-- Start screen -->
+    <section id="screen-start" class="screen active">
+      <div id="title-jelly" aria-hidden="true"></div>
+      <h1>JELLYFISH<br>ZAP</h1>
+      <p class="tagline" id="subtitle"></p>
+      <label for="nickname">Nickname</label>
+      <input id="nickname" class="text" maxlength="12" placeholder="e.g. Nematocyst Nat" autocomplete="off">
+      <div class="label">Pick your organism: <span id="avatar-name"></span></div>
+      <div id="avatar-row">
+        <button type="button" class="avatar-pick" data-avatar="sponge" title="sponge"></button>
+        <button type="button" class="avatar-pick" data-avatar="worm" title="worm"></button>
+        <button type="button" class="avatar-pick" data-avatar="snail" title="snail"></button>
+        <button type="button" class="avatar-pick" data-avatar="octopus" title="octopus"></button>
+        <button type="button" class="avatar-pick" data-avatar="crab" title="crab"></button>
+        <button type="button" class="avatar-pick" data-avatar="shrimp" title="shrimp"></button>
+        <button type="button" class="avatar-pick" data-avatar="fish" title="fish"></button>
+        <button type="button" class="avatar-pick" data-avatar="seastar" title="sea star"></button>
+      </div>
+      <button id="start-btn" class="primary" type="button">PRESS START</button>
+      <button id="qr-btn" class="secondary" type="button">TEACHER: SHOW CLASS QR CODE</button>
+      <div id="load-error" class="hidden" role="alert"></div>
+      <ul class="rules" id="rules"></ul>
+    </section>
+
+    <!-- Game screen -->
+    <section id="screen-game" class="screen">
+      <header class="hud">
+        <div class="hud-item"><span class="hud-label">Prompt</span><span id="hud-progress">1/20</span></div>
+        <div class="hud-item"><span class="hud-label">Lives</span><span id="hud-lives"></span></div>
+        <div class="hud-item"><span class="hud-label">Bonus time</span><span id="hud-bonus">+0s</span></div>
+        <div class="hud-item meter-wrap">
+          <span class="hud-label">Score</span>
+          <div class="meter"><div id="meter-fill"></div></div>
+          <span id="hud-score">0</span>
+        </div>
+      </header>
+      <div id="arena"></div>
+      <div id="prompt-box">
+        <div id="prompt-tag"></div>
+        <div id="prompt-text"></div>
+      </div>
+      <div id="answer-form">
+        <input id="answer" class="text" placeholder="1-3 words, then Enter" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="go-btn" type="button" class="primary">GO</button>
+      </div>
+      <div id="answer-hint" class="hidden"></div>
+      <div id="feedback" class="hidden">
+        <div id="feedback-title"></div>
+        <div id="feedback-body"></div>
+        <button id="next-btn" class="primary" type="button">NEXT &gt;</button>
+      </div>
+    </section>
+
+    <!-- QR code overlay for projecting in class -->
+    <div id="qr-overlay" class="hidden" role="dialog" aria-label="Class QR code">
+      <div class="qr-card panel">
+        <h2>SCAN TO PLAY</h2>
+        <div id="qr-code"></div>
+        <div id="qr-url"></div>
+        <button id="qr-close" class="primary" type="button">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- Results screen -->
+    <section id="screen-results" class="screen">
+      <h2 id="results-title"></h2>
+      <div id="results-summary"></div>
+      <div id="results-table"></div>
+      <button id="again-btn" class="primary" type="button">PLAY AGAIN</button>
+    </section>
+  </main>
+</body>
+</html>
