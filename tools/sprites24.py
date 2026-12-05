@@ -48,8 +48,9 @@ PAL = {
     "Z": "#f2b632", "%": "#c27d12", "&": "#ffe08a",
     # nudibranch
     "I": "#8a4fd8", "*": "#5c2fa0", "+": "#c9a0ff", "=": "#ff8a1a",
-    # dolphin
+    # dolphin (unused) and moray eel
     "q": "#8ea9c4", "-": "#5f7d9c", "~": "#d6e3ee",
+    "?": "#7fa83a", ";": "#4a6b1e", ":": "#c2df78",
     # shared accents
     "X": "#ef3e36",
 }
@@ -60,7 +61,7 @@ SHADES = {
     "r": ("R", "4"), "s": ("S", "5"), "f": ("F", "6"), "t": ("T", "7"), "u": ("U", None),
     "v": ("V", None), "j": ("J", "9"), "d": ("D", "0"), "O": ("!", "@"), "a": ("A", "#"),
     "E": ("e", "$"), "h": ("H", "i"), "c": ("C", None), "Z": ("%", "&"), "I": ("*", "+"),
-    "q": ("-", "~"), "g": ("G", "w"), "w": ("W", None),
+    "q": ("-", "~"), "?": (";", ":"), "g": ("G", "w"), "w": ("W", None),
 }
 
 
@@ -370,19 +371,20 @@ def moonjelly():
 
 def whaleshark():
     c = Canvas()
-    c.poly([(1, 5), (5, 11), (1, 18), (4, 12)], "d")                    # tail
+    c.poly([(2, 11), (0, 0.5), (3.5, 1), (7, 9.5)], "d")                 # upper tail lobe (bigger)
+    c.poly([(2, 12), (0.5, 19), (4, 18), (7, 13)], "d")                  # lower tail lobe
+    c.rect(4, 10, 7, 13, "d")                                            # tail stalk
     c.poly([(9, 7), (12, 3), (14, 7)], "d")                              # dorsal fin
-    c.poly([(3, 9), (16, 6), (22, 8), (23, 13), (21, 16), (12, 17), (4, 14)], "d")
+    c.poly([(5, 10), (16, 6), (22, 8), (23, 13), (21, 16), (12, 17), (5, 13)], "d")
     c.poly([(12, 15), (15, 15), (11, 20)], "d")                          # pectoral fin
     c.shade()
-    c.poly([(5, 13), (21, 14), (21, 16), (12, 17), (5, 14)], "g")       # pale belly
+    c.poly([(6, 13), (21, 14), (21, 16), (12, 17), (6, 14)], "g")        # pale belly
     for (x, y) in [(8, 9), (11, 8), (14, 8), (17, 8), (20, 9), (9, 11), (12, 10), (15, 10), (18, 11),
-                   (7, 12), (10, 12), (13, 12), (16, 12), (19, 13), (6, 10), (21, 11)]:
+                   (7, 11), (10, 12), (13, 12), (16, 12), (19, 13), (21, 11), (2, 3), (4, 7), (3, 16)]:
         c.set(x, y, "w", lock=True)
     c.line(19, 14, 23, 14, "k", lock=True)                              # wide mouth
     c.set(20, 10, "k", lock=True)
     c.outline(); return c
-
 
 def clownfish():
     c = Canvas()
@@ -475,19 +477,20 @@ def nudibranch():
     c.outline(); return c
 
 
-def dolphin():
+def moray():
     c = Canvas()
-    c.poly([(1, 4), (5, 9), (2, 14), (6, 11)], "q")                       # flukes
-    c.blob([(5, 10, 1.6), (9, 10, 3.0), (14, 10, 3.8), (18, 11, 3.0)], "q")
-    c.line(20, 11, 23, 12, "q", 1.8)                                      # beak
-    c.poly([(11, 7), (15, 2), (15, 7)], "q")                               # dorsal fin
-    c.poly([(13, 13), (16, 13), (12, 18)], "q")                            # flipper
+    body = [(2, 21, 1.0), (5, 20, 1.8), (9, 19, 2.4), (12, 16, 2.6), (11, 12, 2.6), (12, 8, 2.8), (15, 6, 3.0)]
+    c.blob(body, "?")
+    c.ellipse(17.5, 6.5, 4, 3.2, "?")                                    # head
+    c.poly([(19, 7), (23, 5.5), (23, 10), (19, 9)], "?")                 # jaws
+    c.line(3, 19, 9, 17, "?", 1)                                         # dorsal fin ridge
     c.shade()
-    for (x, y) in [(10, 12), (11, 12), (12, 13), (13, 13), (14, 13), (15, 13), (16, 13), (17, 13), (18, 13), (19, 13), (20, 12), (21, 12)]:
-        if c.get(x, y) not in (".", "k"):
-            c.set(x, y, "~", lock=True)                                    # pale belly
-    c.set(18, 9, "k", lock=True)
-    c.line(20, 12, 22, 12, "-", lock=True)
+    c.poly([(19, 7.5), (23, 7), (23, 9), (19, 8.5)], "k")                 # open mouth
+    for (x, y) in [(20, 7), (22, 7), (21, 9), (23, 9)]:
+        c.set(x, y, "w", lock=True)                                      # teeth
+    c.rect(17, 4, 18, 5, "f"); c.set(18, 5, "k", lock=True)              # eye
+    for (x, y) in [(13, 5), (15, 8), (11, 10), (13, 13), (10, 15), (12, 18), (8, 19), (6, 21), (16, 4)]:
+        c.set(x, y, ";", lock=True)                                      # mottled spots
     c.outline(); return c
 
 BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", octopus), ("crab", crab),
@@ -495,14 +498,14 @@ BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", oc
             ("crocodile", crocodile), ("seagull", seagull), ("jellyfish", moonjelly),
             ("whaleshark", whaleshark), ("clownfish", clownfish), ("pufferfish", pufferfish),
             ("anglerfish", anglerfish), ("seaturtle", seaturtle), ("seahorse", seahorse),
-            ("nudibranch", nudibranch), ("dolphin", dolphin)]
+            ("nudibranch", nudibranch), ("moray", moray)]
 
 NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octopus",
          "crab": "crab", "shrimp": "shrimp", "fish": "butterflyfish", "seastar": "sea star",
          "owl": "owl", "crocodile": "crocodile", "seagull": "seagull", "jellyfish": "moon jelly",
          "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
          "anglerfish": "anglerfish", "seaturtle": "sea turtle", "seahorse": "seahorse",
-         "nudibranch": "nudibranch", "dolphin": "dolphin"}
+         "nudibranch": "nudibranch", "moray": "moray eel"}
 
 
 def render(grid, scale):
