@@ -3,7 +3,7 @@ window.JZ_CONFIG = {
   // The web app URL from your Google Apps Script deployment (see the README,
   // "Class ranking"). Leave it empty and the ranking only shows scores played
   // on the same device.
-  scoreboardUrl: "",
+  scoreboardUrl: "https://script.google.com/macros/s/AKfycbyhYVJg-Dy_YV2x_bM2j0nDEc93iYMpwOKjZVtTKV0yHL3VX2Dp7_ON7g5itcolHTug/exec",
 
   // Shown on the ranking. Scores are ranked separately for each bank name,
   // so change this when you switch question banks.
