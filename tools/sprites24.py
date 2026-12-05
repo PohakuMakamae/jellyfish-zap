@@ -255,20 +255,6 @@ def crab():
     c.set(8, 12, "4", lock=True); c.set(12, 11, "4", lock=True); c.set(16, 12, "4", lock=True)
     c.outline(); return c
 
-def shrimp():
-    c = Canvas()
-    arc = [(15, 6, 3.2), (18, 9, 3.2), (19, 13, 3.0), (17, 17, 2.6), (13, 19, 2.2), (9, 19, 1.8)]
-    c.blob(arc, "s")
-    c.poly([(9, 17), (4, 15), (5, 19), (4, 22), (9, 21)], "s")          # tail fan
-    c.shade()
-    for (x0, y0, x1, y1) in [(15, 4, 13, 9), (19, 7, 16, 10), (21, 12, 17, 13), (19, 17, 16, 15), (14, 21, 13, 17)]:
-        c.line(x0, y0, x1, y1, "S", lock=True)
-    c.line(12, 5, 2, 1, "S", lock=True); c.line(12, 6, 1, 6, "S", lock=True)   # antennae
-    for (x, y) in [(12, 11), (13, 13), (13, 15)]:
-        c.set(x, y, "S", lock=True)                                      # legs tucked under
-    c.rect(15, 5, 16, 6, "w"); c.set(16, 6, "k", lock=True)
-    c.outline(); return c
-
 def butterflyfish():
     c = Canvas()
     c.poly([(2, 8), (6, 12), (2, 16)], "f")                              # tail
@@ -647,8 +633,38 @@ def seal():
     c.outline(); return c
 
 
+def luna():
+    """Luna moth seen from above: pale green wings, long hindwing tails, eyespots."""
+    c = Canvas()
+    for side in (-1, 1):
+        m = lambda x: 12 + side * (12 - x)                                # mirror helper
+        c.poly([(m(11.5), 7.5), (m(1.5), 3), (m(1), 6.5), (m(3), 11), (m(11.5), 12)], "x")          # forewing
+        c.poly([(m(11.5), 11.5), (m(4), 11.5), (m(3), 15), (m(5), 18.5), (m(6.5), 23.5),
+                (m(8), 20.5), (m(10.5), 17)], "x")                        # hindwing with long tail
+    c.shade()
+    for y in range(N):                                                    # soft shading along the wing edges
+        for x in range(N):
+            if c.get(x, y) == "x" and (c.get(x, y + 1) == "." or c.get(x + (1 if x > 12 else -1), y) == "."):
+                c.set(x, y, "v", lock=True)
+    for side in (-1, 1):
+        m = lambda x: 12 + side * (12 - x)
+        c.line(m(11), 7.5, m(1.5), 3.2, "M", lock=True)                   # maroon leading edge
+        for (ex, ey, r) in [(6.5, 8, 1.3), (6.5, 15, 1.5)]:              # eyespots
+            for y in range(N):
+                for x in range(N):
+                    d = ((x - m(ex)) / r) ** 2 + ((y - ey) / r) ** 2
+                    if d <= 1:
+                        c.set(x, y, "f" if d > 0.35 else "B", lock=True)
+    c.ellipse(12, 12.5, 1.0, 6, "w")                                      # fuzzy white body
+    c.ellipse(12, 6, 1.5, 1.3, "w")                                       # head
+    for (x, y) in [(11, 9), (13, 11), (11, 14), (13, 16)]:
+        c.set(x, y, "g", lock=True)                                       # fuzz texture
+    c.line(11.5, 5, 8.5, 0.5, "Y", 1.4, lock=True); c.line(12.5, 5, 15.5, 0.5, "Y", 1.4, lock=True)   # feathery antennae
+    c.outline(); return c
+
+
 BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", octopus), ("crab", crab),
-            ("shrimp", shrimp), ("fish", butterflyfish), ("seastar", seastar), ("owl", owl),
+            ("lunamoth", luna), ("fish", butterflyfish), ("seastar", seastar), ("owl", owl),
             ("seabunny", seabunny), ("seagull", seagull), ("jellyfish", moonjelly),
             ("whaleshark", whaleshark), ("clownfish", clownfish), ("pufferfish", pufferfish),
             ("anglerfish", anglerfish), ("seaturtle", seaturtle), ("seahorse", seahorse),
@@ -656,7 +672,7 @@ BUILDERS = [("sponge", sponge), ("worm", worm), ("snail", snail), ("octopus", oc
             ("seapig", seapig), ("fruitbat", fruitbat), ("kangaroo", kangaroo), ("penguin", penguin), ("ladybird", ladybird)]
 
 NAMES = {"sponge": "sponge", "worm": "worm", "snail": "snail", "octopus": "octopus",
-         "crab": "crab", "shrimp": "shrimp", "fish": "butterflyfish", "seastar": "sea star",
+         "crab": "crab", "lunamoth": "luna moth", "fish": "butterflyfish", "seastar": "sea star",
          "owl": "owl", "seabunny": "sea bunny", "seagull": "seagull", "jellyfish": "moon jelly",
          "whaleshark": "whale shark", "clownfish": "clownfish", "pufferfish": "pufferfish",
          "anglerfish": "anglerfish", "seaturtle": "tortoise", "seahorse": "seahorse",
