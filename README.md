@@ -1,6 +1,6 @@
 # Jellyfish Zap
 
-A fast-paced study game for marine biology. The current question bank covers the deep sea (Chapter 16, The Ocean Depths). A jellyfish sits in the middle of a ring of organisms. Each prompt lights a 60-second fuse, plus any bonus time saved up from earlier prompts. Type a correct answer before it burns out, or you get zapped and lose one of your two lives. The score is how many of the 20 prompts you get right.
+A fast-paced study game for marine biology. The live question bank is `docs/questions.csv` (currently animal diversity, Porifera to Chordata). Other banks are saved in `data/`. A jellyfish sits in the middle of a ring of organisms. Each prompt lights a 60-second fuse, plus any bonus time saved up from earlier prompts. Type a correct answer before it burns out, or you get zapped and lose one of your two lives. The score is how many of the 20 prompts you get right.
 
 This is the **solo version**. The other organisms in the ring are placeholders for classmates in a future multiplayer version.
 
@@ -92,12 +92,12 @@ Tips:
 
 ### Switching question banks
 
-The animal diversity bank is saved as `data/questions_animal_diversity.csv`. To use a different bank, save it as `docs/questions.csv` (keep a copy of the current one first). To make a bank for another lecture, copy either CSV and replace the rows.
+Saved banks live in `data/`: `questions_animal_diversity.csv` and `questions_deep_sea.csv` (Lecture 26, The Ocean Depths). The game always plays `docs/questions.csv`, so to switch banks, copy the one you want over `docs/questions.csv` and change the subtitle at the top of `docs/engine.js` (and `app.R`). Keep each bank saved in `data/` too, so nothing is lost when you switch. To make a bank for another lecture, copy either CSV and replace the rows.
 
 After editing, run the checker tests to make sure nothing broke:
 
 ```r
-source("tests/test_answers.R")                    # deep-sea bank
+source("tests/test_answers_deep_sea.R")           # deep-sea bank
 source("tests/test_answers_animal_diversity.R")   # animal diversity bank
 ```
 
@@ -110,7 +110,7 @@ The online version is a plain website, so any free static host works (GitHub Pag
 ```
 docs/               the online classroom version (what GitHub Pages publishes)
   index.html        page layout
-  questions.csv     the deep-sea question bank (67 prompts), used by both versions
+  questions.csv     the live question bank, used by both versions
   engine.js         game logic, scoring and answer rules for the online version
   game.js           pixel arena, fuse timer, animations and QR code (shared)
   sprites.js        pixel-art organisms, jellyfish and hearts (shared)
@@ -119,6 +119,7 @@ docs/               the online classroom version (what GitHub Pages publishes)
   fonts/            bundled pixel fonts (SIL Open Font License)
 app.R               RStudio version: game logic and page layout
 R/answer_check.R    RStudio version: answer rules (kept identical to engine.js)
-data/questions_animal_diversity.csv  the earlier phylum bank (68 prompts)
+data/questions_animal_diversity.csv  animal diversity bank (68 prompts)
+data/questions_deep_sea.csv          deep-sea bank, Lecture 26 (67 prompts)
 tests/              checks the answer matcher against each bank
 ```

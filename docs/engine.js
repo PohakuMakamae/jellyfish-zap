@@ -17,7 +17,7 @@
     startingLives: 2,
     promptsPerRound: 20,
     questionFile: "questions.csv",
-    subtitle: "The ocean depths: answer before the fuse burns out.",
+    subtitle: "Animal diversity, Porifera to Chordata: answer before the fuse burns out.",
     maxAnswerWords: 3         // longer terms in the bank raise this per prompt
   };
 

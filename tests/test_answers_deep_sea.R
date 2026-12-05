@@ -4,7 +4,7 @@
 # common mix-ups. Add a line here whenever a student finds a bad call.
 
 source("R/answer_check.R")
-bank <- load_question_bank("docs/questions.csv")
+bank <- load_question_bank("data/questions_deep_sea.csv")
 
 expect <- function(id, answer, should_pass) {
   q <- bank[bank$id == id, ]

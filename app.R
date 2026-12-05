@@ -23,7 +23,7 @@ CARRY_OVER        <- TRUE # leftover time is added to the next prompt's fuse
 STARTING_LIVES    <- 2
 PROMPTS_PER_ROUND <- 20
 QUESTION_FILE     <- "docs/questions.csv"
-SUBTITLE          <- "The ocean depths: answer before the fuse burns out."
+SUBTITLE          <- "Animal diversity, Porifera to Chordata: answer before the fuse burns out."
 
 bank <- load_question_bank(QUESTION_FILE)
 
